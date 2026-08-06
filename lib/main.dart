@@ -780,6 +780,15 @@ class _InGameInterface extends State<InGameInterface> {
     loadLevel();
   }
 
+  void debugState() {
+    print("""
+    status:${level0.status}
+    from:${level0.animation.from}
+    to:${level0.animation.to}
+    showWater:${level0.animation.showWater}
+    """);
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -835,6 +844,8 @@ class _InGameInterface extends State<InGameInterface> {
                         setState(() {});
                         print("瓶子成功返回");
                       }
+
+                      debugState();
                     },
 
                     child: AnimatedRotation(
@@ -846,6 +857,7 @@ class _InGameInterface extends State<InGameInterface> {
                         if (!mounted) {
                           return;
                         }
+                        
 
                         if (index != level0.animation.from) {
                           return;
@@ -883,6 +895,9 @@ class _InGameInterface extends State<InGameInterface> {
                           });
                           print("瓶子成功回正");
                         }
+
+                        debugState();
+
                       },
                       child: InkWell(
                         onTap: () {
@@ -907,7 +922,7 @@ class _InGameInterface extends State<InGameInterface> {
                     onEnd: () {
                       if (!mounted) {
                         return;
-                      }
+                      }             
 
                       if (level0.status != GameStatus.pouring) {
                         return;
@@ -931,7 +946,10 @@ class _InGameInterface extends State<InGameInterface> {
                         level0.animation.angle = 0.0;
                         level0.animation.showWater = false;
                       });
+
                       print("颜料块成功移动");
+                      debugState();
+
                     },
                   ),
               ],
