@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:game/models/bottle.dart';
+
+class BottleWidget extends StatelessWidget {
+  final Bottle bottle;
+  final bool selected;
+
+  const BottleWidget({super.key, required this.bottle, this.selected = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 200),
+      transform: selected
+          ? Matrix4.translationValues(0, -15, 0)
+          : Matrix4.identity(),
+      child: Container(
+        padding: EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          border: Border.all(
+            width: selected ? 4 : 2,
+            color: selected ? Colors.amber : Colors.black,
+          ),
+        ),
+        width: 40,
+        height: selected ? 124 : 120,
+        child: Column(
+          children: [
+            ...List.generate(
+              4 - bottle.colors.length,
+              (index) => const SizedBox(width: 40, height: 28),
+            ),
+
+            ...bottle.colors.reversed.map(
+              (color) =>
+                  Container(width: 40, height: 28, color: typeToColor(color)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
