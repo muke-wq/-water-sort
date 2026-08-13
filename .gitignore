@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+lib/pages/in_game_interface.dart
+lib/pages/level_interface.dart
+lib/pages/main_interface.dart

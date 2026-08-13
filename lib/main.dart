@@ -16,6 +16,9 @@ enum ColorType { red, blue, green, yellow }
 //瓶子状态  等待 移动 旋转 倒水 回正 复位
 enum GameStatus { ready, moving, rotate, pouring, recovery, returning, win }
 
+//转移液体状态  等待 转移 完成
+enum WaterStatus { ready, flow, done }
+
 //解析颜色枚举
 Color typeToColor(ColorType color) {
   switch (color) {
@@ -79,6 +82,16 @@ class Move {
   Move(this.from, this.to, [this.source = 0]);
 }
 
+//颜料块数据
+class Water {
+  double height;
+  double width;
+  double angle = 0.0;
+
+  Offset positioned = Offset.zero;
+
+  Water(this.height, this.width);
+}
 // class Offset {
 //   double dx;
 //   double dy;
@@ -121,12 +134,16 @@ class AnimationData {
 
   bool showWater = false;
 
-  Offset waterPosition = Offset.zero;
+  //Offset waterPosition = Offset.zero;
 }
 
 //游戏控制类
 class GameController {
+  //游戏状态
   GameStatus status = GameStatus.ready;
+  //颜料块状态
+  WaterStatus waterStatus = WaterStatus.ready;
+
   //瓶子数据
   List<Bottle> bottles;
 
@@ -152,9 +169,23 @@ class GameController {
     return canPourTo(bottles[pourIndex], bottles[receiveIndex]);
   }
 
+  //可以倒多少颜料
+  int pourWaterQuantity(int pourIndex, int receiveIndex) {
+    if (!canPourToIndex(pourIndex, receiveIndex)) {
+      return 0;
+    }
+
+    int count = countTopColor(pourIndex);
+
+    int space = Bottle.capacity - bottles[receiveIndex].colors.length; //剩余空间
+
+    return count < space ? count : space; //可以倒的数量
+  }
+
   //倒颜料
   int pouringWater(int pourIndex, int receiveIndex, [int? quantity]) {
-    if (!canPourToIndex(pourIndex, receiveIndex)) {
+    int moveCount = pourWaterQuantity(pourIndex, receiveIndex);
+    if (moveCount == 0) {
       return 0;
     }
 
@@ -168,11 +199,11 @@ class GameController {
       return quantity;
     }
 
-    int count = countTopColor(pourIndex);
+    // int count = countTopColor(pourIndex);
 
-    int space = Bottle.capacity - bottles[receiveIndex].colors.length; //剩余空间
+    // int space = Bottle.capacity - bottles[receiveIndex].colors.length; //剩余空间
 
-    int moveCount = count < space ? count : space; //可以倒的数量
+    // int moveCount = count < space ? count : space; //可以倒的数量
 
     for (int i = 0; i < moveCount; i++) {
       bottles[receiveIndex].colors.add(bottles[pourIndex].colors.removeLast());
@@ -474,13 +505,24 @@ class BottleWidget extends StatelessWidget {
 }
 
 class PaintStreamWidget extends StatelessWidget {
+  final double widgetHeight;
+  final double widgetWidth;
   final ColorType color;
 
-  const PaintStreamWidget({super.key, required this.color});
+  const PaintStreamWidget({
+    super.key,
+    required this.color,
+    this.widgetHeight = 28,
+    this.widgetWidth = 40,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 8, height: 50, color: typeToColor(color));
+    return Container(
+      width: widgetWidth,
+      height: widgetHeight,
+      color: typeToColor(color),
+    );
   }
 }
 
@@ -604,23 +646,25 @@ class _InGameInterface extends State<InGameInterface> {
 
   Offset? movingPosition; //移动的位置
 
-  //int? movingBottle; //移动的瓶子
-  //int? targetBottle; //目标瓶子
-
-  //int? animationFrom;
-  //int? animationTo;
-
-  //bool isAnimating = false; //是否处于动画
-  //bool returning = false;
-
   double width = 0.0;
   double height = 0.0;
 
-  //double angle = 0.0; //角度
   ColorType? pouringColor; //倒的颜色
 
-  //bool showWater = false;
-  //Offset waterPosition = Offset.zero; //水流块位置
+  //double waterWidth = 0.0;
+  //double waterHeight = 0.0;
+
+  //水块高度
+  double waterHeight = 0.0;
+
+  //在瓶内要移动的水
+  Water moveWater = Water(0.0, 0.0);
+
+  //倒水时的水柱
+  Water waterColumn = Water(0.0, 0.0);
+
+  //已完成移动的水
+  Water movedWater = Water(0.0, 0.0);
 
   List<Level> levels = [
     Level(1, [
@@ -671,37 +715,6 @@ class _InGameInterface extends State<InGameInterface> {
     selectedBottle = null;
     level0.steps.clear();
   }
-
-  //瓶子点击事件
-  // void clickBottle(int index) {
-  //   setState(() {
-  //     if (selectedBottle == null) {
-  //       selectedBottle = index;
-  //       print("你选择了$index号瓶");
-  //     } else if (selectedBottle == index) {
-  //       selectedBottle = null;
-  //     } else {
-  //       int quantity = level0.pouringWater(selectedBottle!, index);
-  //       if (0 != quantity) {
-  //         print("$selectedBottle号倒进了$index号瓶");
-  //         level0.steps.add(
-  //           Step(
-  //             selectedBottle!,
-  //             index,
-  //             quantity,
-  //             level0.bottles[index].colors.last,
-  //           ),
-  //         );
-  //         //selectedBottle = null;
-  //         if (level0.isWin()) {
-  //           print("Win!");
-  //         }
-  //       } else {
-  //         print("没有倒水成功");
-  //       }
-  //     }
-  //   });
-  // }
 
   void clickBottle(int index) {
     if (level0.status != GameStatus.ready) {
@@ -773,6 +786,14 @@ class _InGameInterface extends State<InGameInterface> {
     });
   }
 
+  //重置水块
+  void resetWaterState() {
+    level0.waterStatus = WaterStatus.ready;
+    moveWater = Water(0.0, 0.0);
+    waterColumn = Water(0.0, 0.0);
+    movedWater = Water(0.0, 0.0);
+  }
+
   //关卡初始化
   @override
   void initState() {
@@ -780,12 +801,36 @@ class _InGameInterface extends State<InGameInterface> {
     loadLevel();
   }
 
+  //当前状态
   void debugState() {
     print("""
+    Bottle 瓶子
     status:${level0.status}
     from:${level0.animation.from}
     to:${level0.animation.to}
     showWater:${level0.animation.showWater}
+    Water 颜料块
+    status:${level0.waterStatus}
+    """);
+  }
+
+  //当前位置信息
+  void debugPositioned() {
+    print("""
+    Bottle 瓶子
+    movePositioned:$movingPosition
+    MoveWater 待移动的颜料
+    width:${moveWater.width}
+    height:${moveWater.height}
+    position:${moveWater.positioned}
+    WaterColumn 水柱
+    width:${waterColumn.width}
+    height:${waterColumn.height}
+    position:${waterColumn.positioned}
+    MovedWater 已移动的颜料
+    width:${movedWater.width}
+    height:${movedWater.height}
+    position:${movedWater.positioned}
     """);
   }
 
@@ -846,6 +891,7 @@ class _InGameInterface extends State<InGameInterface> {
                       }
 
                       debugState();
+                      debugPositioned();
                     },
 
                     child: AnimatedRotation(
@@ -857,7 +903,6 @@ class _InGameInterface extends State<InGameInterface> {
                         if (!mounted) {
                           return;
                         }
-                        
 
                         if (index != level0.animation.from) {
                           return;
@@ -867,8 +912,34 @@ class _InGameInterface extends State<InGameInterface> {
                           level0.status = GameStatus.pouring;
 
                           setState(() {
+                            int quantity = level0.pourWaterQuantity(
+                              level0.animation.from!,
+                              level0.animation.to!,
+                            );
+
+                            level0.waterStatus = WaterStatus.ready;
+
+                            waterHeight = (quantity == 0 ? 1 : quantity) * 26;
+
+                            moveWater.width = 36;
+                            moveWater.height = waterHeight;
+                            moveWater.angle = 0.08;
+                            moveWater.positioned = movingPosition!;
+
+                            movedWater.width = 36;
+                            movedWater.height = 0;
+                            movedWater.positioned = getBottlePosition(
+                              level0.animation.to!,
+                            );
+
+                            waterColumn.width = moveWater.height * 0.4;
+                            waterColumn.height =
+                                movedWater.positioned.dy -
+                                moveWater.positioned.dy;
+                            waterColumn.positioned = moveWater.positioned;
+
                             level0.animation.showWater = true;
-                            level0.animation.waterPosition = movingPosition!;
+                            //moveWater.height = 0.0;
                           });
 
                           pouringColor = level0
@@ -880,8 +951,9 @@ class _InGameInterface extends State<InGameInterface> {
                             if (!mounted) return;
 
                             setState(() {
-                              level0.animation.waterPosition =
-                                  getBottlePosition(level0.animation.to!);
+                              // level0.animation.waterPosition =
+                              //     getBottlePosition(level0.animation.to!);
+                              moveWater.height = 0.0;
                             });
                           });
                           print("瓶子成功旋转");
@@ -897,7 +969,7 @@ class _InGameInterface extends State<InGameInterface> {
                         }
 
                         debugState();
-
+                        debugPositioned();
                       },
                       child: InkWell(
                         onTap: () {
@@ -913,45 +985,134 @@ class _InGameInterface extends State<InGameInterface> {
                     ),
                   );
                 }),
-                if (level0.animation.showWater)
+                if (level0.animation.showWater) ...[
+                  //倒水瓶内水动画
                   AnimatedPositioned(
                     duration: Duration(milliseconds: 300),
-                    left: level0.animation.waterPosition.dx,
-                    top: level0.animation.waterPosition.dy,
-                    child: PaintStreamWidget(color: pouringColor!),
-                    onEnd: () {
-                      if (!mounted) {
-                        return;
-                      }             
+                    left: moveWater.positioned.dx,
+                    top: moveWater.positioned.dy,
+                    child: AnimatedRotation(
+                      turns: moveWater.angle,
+                      duration: Duration(milliseconds: 300),
+                      child: AnimatedContainer(
+                        width: moveWater.width,
+                        height: moveWater.height,
+                        duration: Duration(milliseconds: 300),
+                        child: PaintStreamWidget(
+                          color: pouringColor!,
+                          widgetHeight: moveWater.height,
+                          widgetWidth: moveWater.width,
+                        ),
+                        onEnd: () {
+                          if (!mounted) {
+                            return;
+                          }
 
-                      if (level0.status != GameStatus.pouring) {
-                        return;
-                      }
+                          if (level0.waterStatus != WaterStatus.ready) {
+                            return;
+                          }
 
-                      level0.status = GameStatus.recovery;
+                          level0.waterStatus = WaterStatus.flow;
+                          setState(() {
+                            waterColumn.width = 0;
+                          });
 
-                      int quantity = level0.pouringWater(
-                        level0.animation.from!,
-                        level0.animation.to!,
-                      );
-                      level0.steps.add(
-                        Step(
+                          print("颜料块成功消失");
+                          debugState();
+                          debugPositioned();
+                        },
+                      ),
+                    ),
+                  ),
+
+                  //if (level0.waterStatus == WaterStatus.flow)
+                  //水柱
+                  AnimatedPositioned(
+                    duration: Duration(milliseconds: 300),
+                    left: waterColumn.positioned.dx,
+                    top: waterColumn.positioned.dy,
+                    child: AnimatedContainer(
+                      width: waterColumn.width,
+                      height: waterColumn.height,
+                      duration: Duration(milliseconds: 300),
+                      child: PaintStreamWidget(
+                        color: pouringColor!,
+                        widgetHeight: waterColumn.height,
+                        widgetWidth: waterColumn.width,
+                      ),
+                      onEnd: () {
+                        if (!mounted) {
+                          return;
+                        }
+
+                        if (level0.waterStatus == WaterStatus.flow) {
+                          level0.waterStatus = WaterStatus.done;
+                          setState(() {
+                            movedWater.height = waterHeight;
+                          });
+                        }
+                        print("水流成功消失");
+                        debugState();
+                        debugPositioned();
+                      },
+                    ),
+                  ),
+
+                  //if (level0.waterStatus == WaterStatus.done)
+                  //已经倒的水
+                  AnimatedPositioned(
+                    duration: Duration(milliseconds: 300),
+                    left: movedWater.positioned.dx,
+                    top: movedWater.positioned.dy,
+                    child: AnimatedContainer(
+                      width: movedWater.width,
+                      height: movedWater.height,
+                      duration: Duration(milliseconds: 300),
+                      child: PaintStreamWidget(
+                        color: pouringColor!,
+                        widgetHeight: movedWater.height,
+                        widgetWidth: movedWater.width,
+                      ),
+                      onEnd: () {
+                        if (!mounted) {
+                          return;
+                        }
+
+                        if (level0.status != GameStatus.pouring) {
+                          return;
+                        }
+
+                        if (level0.waterStatus != WaterStatus.done) {
+                          return;
+                        }
+
+                        level0.status = GameStatus.recovery;
+
+                        int quantity = level0.pouringWater(
                           level0.animation.from!,
                           level0.animation.to!,
-                          quantity,
-                          level0.bottles[level0.animation.to!].colors.last,
-                        ),
-                      );
-                      setState(() {
-                        level0.animation.angle = 0.0;
-                        level0.animation.showWater = false;
-                      });
+                        );
+                        level0.steps.add(
+                          Step(
+                            level0.animation.from!,
+                            level0.animation.to!,
+                            quantity,
+                            level0.bottles[level0.animation.to!].colors.last,
+                          ),
+                        );
+                        setState(() {
+                          level0.animation.angle = 0.0;
+                          level0.animation.showWater = false;
+                        });
 
-                      print("颜料块成功移动");
-                      debugState();
-
-                    },
+                        print("颜料块成功移动");
+                        debugState();
+                        debugPositioned();
+                        resetWaterState();
+                      },
+                    ),
                   ),
+                ],
               ],
             ),
           ),
