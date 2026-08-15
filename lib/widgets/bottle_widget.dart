@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:game/models/bottle.dart';
 
+const double bottleWaterWidth = 40;
+const double bottleWaterHeight = 28;
+
+
 class BottleWidget extends StatelessWidget {
   final Bottle bottle;
   final bool selected;
@@ -28,12 +32,18 @@ class BottleWidget extends StatelessWidget {
           children: [
             ...List.generate(
               4 - bottle.colors.length,
-              (index) => const SizedBox(width: 40, height: 28),
+              (index) => const SizedBox(
+                width: bottleWaterWidth,
+                height: bottleWaterHeight,
+              ),
             ),
 
             ...bottle.colors.reversed.map(
-              (color) =>
-                  Container(width: 40, height: 28, color: typeToColor(color)),
+              (color) => Container(
+                width: bottleWaterWidth,
+                height: bottleWaterHeight,
+                color: typeToColor(color),
+              ),
             ),
           ],
         ),

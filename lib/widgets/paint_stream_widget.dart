@@ -8,6 +8,8 @@ class Water {
 
   Offset positioned = Offset.zero;
 
+  double bottom = 0.0;
+
   Water(this.height, this.width);
 }
 
