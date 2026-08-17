@@ -8,6 +8,7 @@ const double bottleWaterHeight = 28;
 class BottleWidget extends StatelessWidget {
   final Bottle bottle;
   final bool selected;
+  //final bool transparent;
 
   const BottleWidget({super.key, required this.bottle, this.selected = false});
 
@@ -23,7 +24,7 @@ class BottleWidget extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border.all(
             width: selected ? 4 : 2,
-            color: selected ? Colors.amber : Colors.black,
+            color: bottle.transparent ? Colors.transparent : (selected ? Colors.amber : Colors.black),
           ),
         ),
         width: 40,
@@ -42,7 +43,7 @@ class BottleWidget extends StatelessWidget {
               (color) => Container(
                 width: bottleWaterWidth,
                 height: bottleWaterHeight,
-                color: typeToColor(color),
+                color: bottle.transparent ? Colors.transparent : typeToColor(color),
               ),
             ),
           ],

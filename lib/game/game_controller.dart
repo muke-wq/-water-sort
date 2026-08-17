@@ -4,10 +4,10 @@ import 'package:game/models/step.dart';
 
 import 'package:game/game/game_status.dart';
 
-//Judgment of pouring water
-//判断能不能倒
-//pour 倒的瓶子
-//receive 接的瓶子
+///判断瓶子 [pour] 能否向瓶子 [receive] 倒水
+///
+/// - [pour]：倒水瓶子
+/// - [receive]：接收瓶子
 bool canPourTo(Bottle pour, Bottle receive) {
   if (pour.colors.isEmpty) {
     //倒的瓶子是空的 不能倒
@@ -27,7 +27,7 @@ bool canPourTo(Bottle pour, Bottle receive) {
   return pour.colors.last == receive.colors.last; //判断表面颜色一样 一样就能倒
 }
 
-//动画数据
+///动画数据(准备弃用?)
 class AnimationData {
   int? from;
   int? to;
@@ -62,15 +62,20 @@ class GameController {
   //  瓶子相关逻辑
   //***************************************//
 
-  //Judgment of pouring water
-  //判断能不能倒
-  //pour 倒的瓶子
-  //receive 接的瓶子
+  ///判断瓶子 [pourIndex] 能否向瓶子 [receiveIndex] 倒水
+  ///
+  /// - [pourIndex]：倒水瓶子的下标
+  /// - [receiveIndex]：接收瓶子的下标
   bool canPourToIndex(int pourIndex, int receiveIndex) {
     return canPourTo(bottles[pourIndex], bottles[receiveIndex]);
   }
 
-  //可以倒多少颜料
+  ///返回瓶子 [pourIndex] 可向瓶子 [receiveIndex] 倒水的数量
+  ///
+  /// 如果不能倒水：返回 0 
+  ///
+  /// - [pourIndex]：倒水瓶子的下标
+  /// - [receiveIndex]：接收瓶子的下标
   int pourWaterQuantity(int pourIndex, int receiveIndex) {
     if (!canPourToIndex(pourIndex, receiveIndex)) {
       return 0;
@@ -83,7 +88,15 @@ class GameController {
     return count < space ? count : space; //可以倒的数量
   }
 
-  //倒颜料
+  /// 将颜料从 [from] 瓶倒入 [to] 瓶。
+  ///
+  /// - [from]：来源瓶子的下标
+  /// - [to]：目标瓶子的下标
+  /// - [quantity]：可选，直接指定倒水数量
+  /// 
+  /// 返回本次倒水的数量；
+  /// 
+  /// 如果两个瓶子之间不能倒水，则返回 0 
   int pouringWater(int pourIndex, int receiveIndex, [int? quantity]) {
     int moveCount = pourWaterQuantity(pourIndex, receiveIndex);
     if (moveCount == 0) {
@@ -113,7 +126,11 @@ class GameController {
     return moveCount;
   }
 
-  //计算表面相同颜色数量
+  ///计算 瓶子[index] 表面相同颜色数量
+  ///
+  ///- [index]：瓶子下标
+  ///
+  ///瓶子为空时返回 0
   int countTopColor(int index) {
     if (bottles[index].colors.isEmpty) return 0;
 
@@ -206,8 +223,13 @@ class GameController {
   //   createSolvedLevel(template);
   // }
 
-  //判断游戏胜利
-  //所有瓶子 为空 或 颜色一致
+  ///判断游戏胜利 <br>
+  ///胜利条件：
+  ///每一个瓶子内
+  /// - 颜色为空 <br>
+  /// 或
+  /// - 颜色一致
+  ///
   bool isWin() {
     return bottles.every(
       (bottle) =>

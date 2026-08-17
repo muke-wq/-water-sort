@@ -22,6 +22,7 @@ Color typeToColor(ColorType color) {
 class Bottle {
   static const capacity = 4;
   List<ColorType> colors;
+  bool transparent = false;
   Bottle(this.colors);
 
   Bottle copy() {
