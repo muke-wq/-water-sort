@@ -71,6 +71,9 @@ class _InGameInterface extends State<InGameInterface> {
   ///debug输出
   bool debugOutput = false;
 
+  ///胜利判断
+  bool isWin = false;
+
   List<Level> levels = [
     Level(1, [
       Bottle([ColorType.red, ColorType.red, ColorType.blue, ColorType.yellow]),
@@ -89,10 +92,7 @@ class _InGameInterface extends State<InGameInterface> {
     Level(2, [
       Bottle([]),
       Bottle([ColorType.blue, ColorType.yellow, ColorType.red]),
-      Bottle([
-        ColorType.yellow,
-        ColorType.yellow,
-      ]),
+      Bottle([ColorType.yellow, ColorType.yellow]),
       Bottle([ColorType.red, ColorType.blue, ColorType.blue]),
       Bottle([ColorType.red, ColorType.yellow]),
       Bottle([ColorType.blue, ColorType.red]),
@@ -430,7 +430,7 @@ class _InGameInterface extends State<InGameInterface> {
     ///   flow 第二段水柱变长
     setState(() {
       waterColumnTwo.height =
-          33 + (Bottle.capacity - to!.bottle.colors.length) * bottleWaterHeight;
+          44 + (Bottle.capacity - to!.bottle.colors.length) * bottleWaterHeight;
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
@@ -501,7 +501,17 @@ class _InGameInterface extends State<InGameInterface> {
       level0.bottles[level0.animation.to!].transparent = false;
       resetAnimation();
     });
-    if(level0.isWin())print("恭喜通关");
+    if (level0.isWin()) {
+      setState(() {
+        selectedBottle = null;
+      });
+      Future.delayed(Duration(milliseconds: 100), () {
+        setState(() {
+          isWin = true;
+        });
+      });
+      print("恭喜通关");
+    }
   }
 
   @override
@@ -515,77 +525,185 @@ class _InGameInterface extends State<InGameInterface> {
         backgroundColor: Colors.pinkAccent,
         title: Text("关卡${widget.currentLevel + 1}"),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Container(
-            width: width,
-            height: height * 0.8,
-            color: Colors.grey,
-            child: Stack(
-              children: [
-                ...List.generate(level0.bottles.length, (index) {
-                  return Positioned(
-                    left: getBottlePosition(index).dx,
-                    top: getBottlePosition(index).dy,
-                    child: InkWell(
-                      onTap: () {
-                        clickBottle(index);
-                      },
+          Column(
+            children: [
+              Container(
+                width: width,
+                height: height * 0.8,
+                color: Colors.grey,
+                child: Stack(
+                  children: [
+                    ...List.generate(level0.bottles.length, (index) {
+                      return Positioned(
+                        left: getBottlePosition(index).dx,
+                        top: getBottlePosition(index).dy,
+                        child: InkWell(
+                          onTap: () {
+                            clickBottle(index);
+                          },
 
-                      child: BottleWidget(
-                        bottle: level0.bottles[index],
-                        selected: selectedBottle == index,
+                          child: BottleWidget(
+                            bottle: level0.bottles[index],
+                            selected: selectedBottle == index,
+                          ),
+                        ),
+                      );
+                    }),
+
+                    if (level0.status != GameStatus.ready) ...[
+                      if (debugOutput) ...[
+                        debugPoint(from!.position, Colors.black),
+                        debugPoint(
+                          waterColumnTwo.positioned,
+                          Colors.deepOrangeAccent,
+                        ),
+                        debugPoint(to!.position, Colors.blueAccent),
+                      ],
+
+                      ///动画瓶 -移动瓶子
+                      AnimatedPositioned(
+                        left: from!.position.dx,
+                        top: from!.position.dy,
+                        duration: Duration(milliseconds: 300),
+                        onEnd: () {
+                          if (!mounted) {
+                            return;
+                          }
+
+                          if (debugOutput) {
+                            print("瓶子发生移动!");
+                            debugState();
+                            debugAnimationBottle();
+                            debugWaterColumn();
+                          }
+                        },
+                        child: AnimatedRotation(
+                          turns: from!.angle,
+                          duration: Duration(milliseconds: 300),
+                          onEnd: () {
+                            if (!mounted) {
+                              return;
+                            }
+
+                            if (debugOutput) {
+                              print("瓶子成功旋转");
+                              debugState();
+                              debugAnimationBottle();
+                              debugWaterColumn();
+                            }
+                          },
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    width: 2,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                width: bottleWaterWidth,
+                                height: 120,
+                                child: Stack(
+                                  children: [
+                                    ...from!.bottle.colors.asMap().entries.map((
+                                      entry,
+                                    ) {
+                                      final index = entry.key;
+                                      final color = entry.value;
+                                      return Positioned(
+                                        bottom: index * bottleWaterHeight,
+                                        child: Container(
+                                          width: bottleWaterWidth,
+                                          height: bottleWaterHeight,
+                                          color: typeToColor(color),
+                                        ),
+                                      );
+                                    }),
+                                    Positioned(
+                                      bottom:
+                                          from!.moveBottomIndex! *
+                                          bottleWaterHeight,
+                                      child: SizedBox(
+                                        width: bottleWaterWidth,
+                                        height:
+                                            from!.moveWater! *
+                                            bottleWaterHeight,
+                                        child: Align(
+                                          alignment:
+                                              AlignmentGeometry.bottomCenter,
+                                          child: AnimatedContainer(
+                                            duration: Duration(
+                                              milliseconds: 300,
+                                            ),
+                                            width: bottleWaterWidth,
+                                            height: from!.moveWaterHeight,
+                                            color: typeToColor(
+                                              from!.moveColor!,
+                                            ),
+                                            onEnd: () {
+                                              if (!mounted) {
+                                                return;
+                                              }
+
+                                              if (debugOutput) {
+                                                print("移动瓶内液体消失!");
+                                                debugState();
+                                                debugAnimationBottle();
+                                                debugWaterColumn();
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                right: waterColumnOne.positioned.dx,
+                                bottom: waterColumnOne.positioned.dy,
+                                child: AnimatedContainer(
+                                  decoration: BoxDecoration(
+                                    color: typeToColor(from!.moveColor!),
+                                    borderRadius: BorderRadiusGeometry.only(
+                                      topLeft: Radius.circular(5),
+                                      topRight: Radius.circular(5),
+                                    ),
+                                  ),
+                                  width: waterColumnOne.width,
+                                  height: waterColumnOne.height,
+                                  duration: Duration(milliseconds: 150),
+                                  onEnd: () {
+                                    if (!mounted) {
+                                      return;
+                                    }
+
+                                    if (debugOutput) {
+                                      print("第一段水柱发生变化!");
+                                      debugState();
+                                      debugAnimationBottle();
+                                      debugWaterColumn();
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  );
-                }),
 
-                if (level0.status != GameStatus.ready) ...[
-                  if (debugOutput) ...[
-                    debugPoint(from!.position, Colors.black),
-                    debugPoint(
-                      waterColumnTwo.positioned,
-                      Colors.deepOrangeAccent,
-                    ),
-                    debugPoint(to!.position, Colors.blueAccent),
-                  ],
-
-                  ///动画瓶 -移动瓶子
-                  AnimatedPositioned(
-                    left: from!.position.dx,
-                    top: from!.position.dy,
-                    duration: Duration(milliseconds: 300),
-                    onEnd: () {
-                      if (!mounted) {
-                        return;
-                      }
-
-                      if (debugOutput) {
-                        print("瓶子发生移动!");
-                        debugState();
-                        debugAnimationBottle();
-                        debugWaterColumn();
-                      }
-                    },
-                    child: AnimatedRotation(
-                      turns: from!.angle,
-                      duration: Duration(milliseconds: 300),
-                      onEnd: () {
-                        if (!mounted) {
-                          return;
-                        }
-
-                        if (debugOutput) {
-                          print("瓶子成功旋转");
-                          debugState();
-                          debugAnimationBottle();
-                          debugWaterColumn();
-                        }
-                      },
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
+                      ///动画瓶 -接收瓶子
+                      Positioned(
+                        left: to!.position.dx,
+                        top: to!.position.dy,
+                        child: AnimatedRotation(
+                          turns: to!.angle,
+                          duration: Duration(milliseconds: 300),
+                          child: Container(
                             padding: EdgeInsets.all(2),
                             decoration: BoxDecoration(
                               border: Border.all(width: 2, color: Colors.black),
@@ -594,7 +712,7 @@ class _InGameInterface extends State<InGameInterface> {
                             height: 120,
                             child: Stack(
                               children: [
-                                ...from!.bottle.colors.asMap().entries.map((
+                                ...to!.bottle.colors.asMap().entries.map((
                                   entry,
                                 ) {
                                   final index = entry.key;
@@ -610,26 +728,24 @@ class _InGameInterface extends State<InGameInterface> {
                                 }),
                                 Positioned(
                                   bottom:
-                                      from!.moveBottomIndex! *
-                                      bottleWaterHeight,
+                                      to!.moveBottomIndex! * bottleWaterHeight,
                                   child: SizedBox(
                                     width: bottleWaterWidth,
-                                    height:
-                                        from!.moveWater! * bottleWaterHeight,
+                                    height: to!.moveWater! * bottleWaterHeight,
                                     child: Align(
                                       alignment: AlignmentGeometry.bottomCenter,
                                       child: AnimatedContainer(
                                         duration: Duration(milliseconds: 300),
                                         width: bottleWaterWidth,
-                                        height: from!.moveWaterHeight,
-                                        color: typeToColor(from!.moveColor!),
+                                        height: to!.moveWaterHeight,
+                                        color: typeToColor(to!.moveColor!),
                                         onEnd: () {
                                           if (!mounted) {
                                             return;
                                           }
 
                                           if (debugOutput) {
-                                            print("移动瓶内液体消失!");
+                                            print("倒水动画完成,瓶子开始回正!");
                                             debugState();
                                             debugAnimationBottle();
                                             debugWaterColumn();
@@ -642,158 +758,94 @@ class _InGameInterface extends State<InGameInterface> {
                               ],
                             ),
                           ),
-                          Positioned(
-                            right: waterColumnOne.positioned.dx,
-                            bottom: waterColumnOne.positioned.dy,
-                            child: AnimatedContainer(
-                              decoration: BoxDecoration(
-                                color: typeToColor(from!.moveColor!),
-                                borderRadius: BorderRadiusGeometry.only(
-                                  topLeft: Radius.circular(5),
-                                  topRight: Radius.circular(5),
-                                ),
-                              ),
-                              width: waterColumnOne.width,
-                              height: waterColumnOne.height,
-                              duration: Duration(milliseconds: 150),
-                              onEnd: () {
-                                if (!mounted) {
-                                  return;
-                                }
+                        ),
+                      ),
 
-                                if (debugOutput) {
-                                  print("第一段水柱发生变化!");
-                                  debugState();
-                                  debugAnimationBottle();
-                                  debugWaterColumn();
-                                }
-                              },
+                      ///Colors.green
+                      ///水柱
+                      Positioned(
+                        left: waterColumnTwo.positioned.dx,
+                        top: waterColumnTwo.positioned.dy,
+                        child: AnimatedContainer(
+                          decoration: BoxDecoration(
+                            color: typeToColor(from!.moveColor!),
+                            borderRadius: BorderRadiusGeometry.only(
+                              topLeft: Radius.circular(5),
+                              topRight: Radius.circular(5),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                          width: waterColumnTwo.width,
+                          height: waterColumnTwo.height,
+                          duration: Duration(milliseconds: 150),
+                          onEnd: () {
+                            if (!mounted) {
+                              return;
+                            }
 
-                  ///动画瓶 -接收瓶子
-                  Positioned(
-                    left: to!.position.dx,
-                    top: to!.position.dy,
-                    child: AnimatedRotation(
-                      turns: to!.angle,
-                      duration: Duration(milliseconds: 300),
-                      child: Container(
-                        padding: EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          border: Border.all(width: 2, color: Colors.black),
-                        ),
-                        width: bottleWaterWidth,
-                        height: 120,
-                        child: Stack(
-                          children: [
-                            ...to!.bottle.colors.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final color = entry.value;
-                              return Positioned(
-                                bottom: index * bottleWaterHeight,
-                                child: Container(
-                                  width: bottleWaterWidth,
-                                  height: bottleWaterHeight,
-                                  color: typeToColor(color),
-                                ),
-                              );
-                            }),
-                            Positioned(
-                              bottom: to!.moveBottomIndex! * bottleWaterHeight,
-                              child: SizedBox(
-                                width: bottleWaterWidth,
-                                height: to!.moveWater! * bottleWaterHeight,
-                                child: Align(
-                                  alignment: AlignmentGeometry.bottomCenter,
-                                  child: AnimatedContainer(
-                                    duration: Duration(milliseconds: 300),
-                                    width: bottleWaterWidth,
-                                    height: to!.moveWaterHeight,
-                                    color: typeToColor(to!.moveColor!),
-                                    onEnd: () {
-                                      if (!mounted) {
-                                        return;
-                                      }
-
-                                      if (debugOutput) {
-                                        print("倒水动画完成,瓶子开始回正!");
-                                        debugState();
-                                        debugAnimationBottle();
-                                        debugWaterColumn();
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                            if (debugOutput) {
+                              print("第二段水柱发生变化!");
+                              debugState();
+                              debugAnimationBottle();
+                              debugWaterColumn();
+                            }
+                          },
                         ),
                       ),
-                    ),
-                  ),
+                    ],
+                  ],
+                ),
+              ),
 
-                  ///
-                  ///水柱
-                  Positioned(
-                    left: waterColumnTwo.positioned.dx,
-                    top: waterColumnTwo.positioned.dy,
-                    child: AnimatedContainer(
-                      decoration: BoxDecoration(
-                        color: typeToColor(from!.moveColor!),
-                        borderRadius: BorderRadiusGeometry.only(
-                          topLeft: Radius.circular(5),
-                          topRight: Radius.circular(5),
-                        ),
+              Expanded(
+                child: Container(
+                  color: Colors.pinkAccent,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      ElevatedButton(
+                        onPressed: () {
+                          restartGame();
+                        },
+                        child: Text("重置"),
                       ),
-                      width: waterColumnTwo.width,
-                      height: waterColumnTwo.height,
-                      duration: Duration(milliseconds: 150),
-                      onEnd: () {
-                        if (!mounted) {
-                          return;
-                        }
-
-                        if (debugOutput) {
-                          print("第二段水柱发生变化!");
-                          debugState();
-                          debugAnimationBottle();
-                          debugWaterColumn();
-                        }
-                      },
-                    ),
+                      ElevatedButton(
+                        onPressed: level0.status == GameStatus.ready
+                            ? () {
+                                if (cancel()) print("撤销成功");
+                              }
+                            : null,
+                        child: Text("撤销"),
+                      ),
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
-
-          Expanded(
-            child: Container(
-              color: Colors.pinkAccent,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  ElevatedButton(
-                    onPressed: () {
-                      restartGame();
-                    },
-                    child: Text("重置"),
+          if (isWin)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black54,
+                child: Center(
+                  child: Container(
+                    width: 250,
+                    height: 180,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        Text("恭喜通关"),
+                        ElevatedButton(onPressed: () {}, child: Text("下一关")),
+                      ],
+                    ),
                   ),
-                  ElevatedButton(
-                    onPressed: level0.status == GameStatus.ready ? () {
-                      if (cancel()) print("撤销成功");
-                    } : null,
-                    child: Text("撤销"),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
