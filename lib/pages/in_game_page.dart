@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game/game/game_controller.dart';
 import 'package:game/game/game_status.dart';
 import 'package:game/models/bottle.dart';
+import 'package:game/models/data.dart';
 import 'package:game/models/level.dart';
 import 'package:game/widgets/bottle_widget.dart';
 import 'package:game/widgets/debugPoint_widget.dart';
@@ -35,15 +36,18 @@ class AnimatedBottle {
 
 //游戏界面
 class InGameInterface extends StatefulWidget {
-  final int currentLevel;
-  const InGameInterface({super.key, required this.currentLevel});
+  //final int currentLevel;
+  //final List<Bottle> bottles;
+  final Level level;
+  const InGameInterface({super.key, required this.level});
 
   @override
   State<InGameInterface> createState() => _InGameInterface();
 }
 
 class _InGameInterface extends State<InGameInterface> {
-  GameController level0 = GameController(bottles: []);
+  late Level level;
+  GameController nowLevel = GameController(bottles: []);
 
   int? selectedBottle; //选择瓶子的下标
 
@@ -73,32 +77,6 @@ class _InGameInterface extends State<InGameInterface> {
 
   ///胜利判断
   bool isWin = false;
-
-  List<Level> levels = [
-    Level(1, [
-      Bottle([ColorType.red, ColorType.red, ColorType.blue, ColorType.yellow]),
-      Bottle([ColorType.blue, ColorType.yellow, ColorType.red, ColorType.red]),
-      Bottle([
-        ColorType.yellow,
-        ColorType.yellow,
-        ColorType.blue,
-        ColorType.yellow,
-      ]),
-      Bottle([ColorType.yellow, ColorType.red, ColorType.blue, ColorType.blue]),
-      Bottle([ColorType.red, ColorType.blue]),
-      Bottle([ColorType.blue, ColorType.red]),
-      Bottle([ColorType.red, ColorType.yellow, ColorType.blue]),
-    ]),
-    Level(2, [
-      Bottle([]),
-      Bottle([ColorType.blue, ColorType.yellow, ColorType.red]),
-      Bottle([ColorType.yellow, ColorType.yellow]),
-      Bottle([ColorType.red, ColorType.blue, ColorType.blue]),
-      Bottle([ColorType.red, ColorType.yellow]),
-      Bottle([ColorType.blue, ColorType.red]),
-      Bottle([]),
-    ]),
-  ];
 
   ///瓶子[index]在整个画布中的位置
   ///
@@ -141,14 +119,6 @@ class _InGameInterface extends State<InGameInterface> {
     );
   }
 
-  ///初始化关卡
-  void loadLevel() {
-    resetAnimation();
-    level0.bottles = copyBottles(levels[widget.currentLevel].bottles);
-    selectedBottle = null;
-    level0.steps.clear();
-  }
-
   ///初始化动画瓶子
   ///
   ///初始化分身瓶子动画状态
@@ -156,22 +126,22 @@ class _InGameInterface extends State<InGameInterface> {
   ///- [fromIndex]：为要设为移动瓶的下标
   ///- [toIndex]：为要设为目标瓶的下标
   void initializeTheAnimatedBottle(int fromIndex, int toIndex) {
-    level0.status = GameStatus.moving;
+    nowLevel.status = GameStatus.moving;
 
     from = AnimatedBottle(
-      bottle: level0.bottles[fromIndex].copy(),
+      bottle: nowLevel.bottles[fromIndex].copy(),
       position: getBottlePosition(fromIndex) - Offset(0, 15),
     );
 
     to = AnimatedBottle(
-      bottle: level0.bottles[toIndex].copy(),
+      bottle: nowLevel.bottles[toIndex].copy(),
       position: getBottlePosition(toIndex),
     );
 
     from!.moveColor = from!.bottle.colors.last;
     to!.moveColor = from!.bottle.colors.last;
 
-    from!.moveWater = level0.pourWaterQuantity(fromIndex, toIndex);
+    from!.moveWater = nowLevel.pourWaterQuantity(fromIndex, toIndex);
     to!.moveWater = from!.moveWater;
 
     from!.moveWaterHeight = from!.moveWater! * bottleWaterHeight;
@@ -190,7 +160,7 @@ class _InGameInterface extends State<InGameInterface> {
   ///[index]：当前点击的瓶子下标
   ///
   void clickBottle(int index) {
-    if (level0.status != GameStatus.ready) {
+    if (nowLevel.status != GameStatus.ready) {
       return;
     }
 
@@ -200,11 +170,11 @@ class _InGameInterface extends State<InGameInterface> {
     } else if (selectedBottle == index) {
       selectedBottle = null;
     } else {
-      if (level0.canPourToIndex(selectedBottle!, index)) {
-        level0.status = GameStatus.moving;
+      if (nowLevel.canPourToIndex(selectedBottle!, index)) {
+        nowLevel.status = GameStatus.moving;
 
-        level0.animation.from = selectedBottle;
-        level0.animation.to = index;
+        nowLevel.animation.from = selectedBottle;
+        nowLevel.animation.to = index;
 
         ///给动画瓶子初始化属性
         initializeTheAnimatedBottle(selectedBottle!, index);
@@ -247,8 +217,8 @@ class _InGameInterface extends State<InGameInterface> {
         }
 
         ///将原瓶透明化
-        level0.bottles[level0.animation.from!].transparent = true;
-        level0.bottles[level0.animation.to!].transparent = true;
+        nowLevel.bottles[nowLevel.animation.from!].transparent = true;
+        nowLevel.bottles[nowLevel.animation.to!].transparent = true;
 
         ///获取动画瓶移动位置
         final target = getBottlePosition(index);
@@ -262,7 +232,7 @@ class _InGameInterface extends State<InGameInterface> {
         });
 
         if (debugOutput) {
-          print("把${level0.animation.from}倒进${level0.animation.to}");
+          print("把${nowLevel.animation.from}倒进${nowLevel.animation.to}");
           debugState();
           debugAnimationBottle();
           debugWaterColumn();
@@ -277,14 +247,14 @@ class _InGameInterface extends State<InGameInterface> {
   ///撤销操作
   ///
   bool cancel() {
-    if (level0.steps.isNotEmpty) {
+    if (nowLevel.steps.isNotEmpty) {
       setState(() {
-        ColorType color = level0.steps.last.color; //获取倒的颜色
-        for (int i = 0; i < level0.steps.last.quantity; i++) {
-          level0.bottles[level0.steps.last.from].colors.add(color); //给倒的瓶子加
-          level0.bottles[level0.steps.last.to].colors.removeLast(); //给接的瓶子减
+        ColorType color = nowLevel.steps.last.color; //获取倒的颜色
+        for (int i = 0; i < nowLevel.steps.last.quantity; i++) {
+          nowLevel.bottles[nowLevel.steps.last.from].colors.add(color); //给倒的瓶子加
+          nowLevel.bottles[nowLevel.steps.last.to].colors.removeLast(); //给接的瓶子减
         }
-        level0.steps.removeLast();
+        nowLevel.steps.removeLast();
       });
       return true;
     }
@@ -293,11 +263,11 @@ class _InGameInterface extends State<InGameInterface> {
 
   ///重置动画
   void resetAnimation() {
-    level0.status = GameStatus.ready;
-    level0.waterStatus = WaterStatus.ready;
+    nowLevel.status = GameStatus.ready;
+    nowLevel.waterStatus = WaterStatus.ready;
 
-    level0.animation.from = null;
-    level0.animation.to = null;
+    nowLevel.animation.from = null;
+    nowLevel.animation.to = null;
 
     from = null;
     to = null;
@@ -312,9 +282,9 @@ class _InGameInterface extends State<InGameInterface> {
   void restartGame() {
     setState(() {
       resetAnimation();
-      level0.bottles = copyBottles(levels[widget.currentLevel].bottles);
+      nowLevel.bottles = copyBottles(level.bottles);
       selectedBottle = null;
-      level0.steps.clear();
+      nowLevel.steps.clear();
       animationGeneration++;
     });
   }
@@ -323,7 +293,11 @@ class _InGameInterface extends State<InGameInterface> {
   @override
   void initState() {
     super.initState();
-    loadLevel();
+    resetAnimation();
+    level = widget.level.copy();
+    nowLevel.bottles = copyBottles(widget.level.bottles);
+    selectedBottle = null;
+    nowLevel.steps.clear();
   }
 
   ///当前状态
@@ -331,12 +305,12 @@ class _InGameInterface extends State<InGameInterface> {
     print("""
 
     Bottle 瓶子
-    status:${level0.status}
-    from:${level0.animation.from}
-    to:${level0.animation.to}
+    status:${nowLevel.status}
+    from:${nowLevel.animation.from}
+    to:${nowLevel.animation.to}
 
     Water 颜料块
-    status:${level0.waterStatus}
+    status:${nowLevel.waterStatus}
     """);
   }
 
@@ -398,7 +372,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// rotate 将动画瓶子旋转至指定角度
     setState(() {
-      level0.status = GameStatus.rotate;
+      nowLevel.status = GameStatus.rotate;
       from!.angle = 0.20;
     });
 
@@ -408,8 +382,8 @@ class _InGameInterface extends State<InGameInterface> {
     /// pouring 倒水
     ///   flow 倒水瓶开始减少
     setState(() {
-      level0.status = GameStatus.pouring;
-      level0.waterStatus = WaterStatus.flow;
+      nowLevel.status = GameStatus.pouring;
+      nowLevel.waterStatus = WaterStatus.flow;
       from!.moveWaterHeight = 0;
     });
 
@@ -448,7 +422,7 @@ class _InGameInterface extends State<InGameInterface> {
     /// pouring 倒水
     ///   done 水柱结束
     setState(() {
-      level0.waterStatus = WaterStatus.done;
+      nowLevel.waterStatus = WaterStatus.done;
       waterColumnOne.width = 0;
       waterColumnTwo.width = 0;
     });
@@ -464,7 +438,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// recovery 瓶子回正
     setState(() {
-      level0.status = GameStatus.recovery;
+      nowLevel.status = GameStatus.recovery;
       from!.angle = 0.0;
     });
 
@@ -473,23 +447,23 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// returning 瓶子归位
     setState(() {
-      level0.status = GameStatus.returning;
+      nowLevel.status = GameStatus.returning;
       from!.position =
-          getBottlePosition(level0.animation.from!) - Offset(0, 15);
+          getBottlePosition(nowLevel.animation.from!) - Offset(0, 15);
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
     if (!mounted || id != animationGeneration) return;
 
     /// 真正倒水
-    int quantity = level0.pouringWater(
-      level0.animation.from!,
-      level0.animation.to!,
+    int quantity = nowLevel.pouringWater(
+      nowLevel.animation.from!,
+      nowLevel.animation.to!,
     );
-    level0.steps.add(
+    nowLevel.steps.add(
       game.Step(
-        level0.animation.from!,
-        level0.animation.to!,
+        nowLevel.animation.from!,
+        nowLevel.animation.to!,
         quantity,
         from!.moveColor!,
       ),
@@ -497,16 +471,21 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// ready 回到等待状态
     setState(() {
-      level0.bottles[level0.animation.from!].transparent = false;
-      level0.bottles[level0.animation.to!].transparent = false;
+      nowLevel.bottles[nowLevel.animation.from!].transparent = false;
+      nowLevel.bottles[nowLevel.animation.to!].transparent = false;
       resetAnimation();
     });
-    if (level0.isWin()) {
+
+    ///判断胜利
+    if (nowLevel.isWin()) {
       setState(() {
         selectedBottle = null;
       });
+
+      ///等待瓶子恢复取消选中状态
       Future.delayed(Duration(milliseconds: 100), () {
         setState(() {
+          LevelManager.isCompleted(level.id - 1);
           isWin = true;
         });
       });
@@ -523,7 +502,7 @@ class _InGameInterface extends State<InGameInterface> {
       appBar: AppBar(
         centerTitle: true,
         backgroundColor: Colors.pinkAccent,
-        title: Text("关卡${widget.currentLevel + 1}"),
+        title: Text("关卡${level.id}"),
       ),
       body: Stack(
         children: [
@@ -535,7 +514,7 @@ class _InGameInterface extends State<InGameInterface> {
                 color: Colors.grey,
                 child: Stack(
                   children: [
-                    ...List.generate(level0.bottles.length, (index) {
+                    ...List.generate(nowLevel.bottles.length, (index) {
                       return Positioned(
                         left: getBottlePosition(index).dx,
                         top: getBottlePosition(index).dy,
@@ -545,14 +524,14 @@ class _InGameInterface extends State<InGameInterface> {
                           },
 
                           child: BottleWidget(
-                            bottle: level0.bottles[index],
+                            bottle: nowLevel.bottles[index],
                             selected: selectedBottle == index,
                           ),
                         ),
                       );
                     }),
 
-                    if (level0.status != GameStatus.ready) ...[
+                    if (nowLevel.status != GameStatus.ready) ...[
                       if (debugOutput) ...[
                         debugPoint(from!.position, Colors.black),
                         debugPoint(
@@ -809,7 +788,7 @@ class _InGameInterface extends State<InGameInterface> {
                         child: Text("重置"),
                       ),
                       ElevatedButton(
-                        onPressed: level0.status == GameStatus.ready
+                        onPressed: nowLevel.status == GameStatus.ready
                             ? () {
                                 if (cancel()) print("撤销成功");
                               }
@@ -839,7 +818,30 @@ class _InGameInterface extends State<InGameInterface> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         Text("恭喜通关"),
-                        ElevatedButton(onPressed: () {}, child: Text("下一关")),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            if (LevelManager.unlockLevels(level.id))
+                              ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    level = LevelManager.levels[level.id];
+                                    restartGame();
+                                    animationGeneration = 0;
+                                    isWin = false;
+                                    
+                                  });
+                                },
+                                child: Text("下一关"),
+                              ),
+                            ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                              },
+                              child: Text("菜  单"),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

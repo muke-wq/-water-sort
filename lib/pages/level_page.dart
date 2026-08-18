@@ -1,12 +1,19 @@
 //关卡选择页面
 import 'package:flutter/material.dart';
+//import 'package:game/models/bottle.dart';
+import 'package:game/models/data.dart';
+//import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
 
-class LevelInterface extends StatelessWidget {
+class LevelInterface extends StatefulWidget {
   const LevelInterface({super.key});
 
-  final int maxCurrentLevel = 28;
+  //final int maxCurrentLevel = 28;
+  @override
+  State<LevelInterface> createState() => _LevelInterface();
+}
 
+class _LevelInterface extends State<LevelInterface> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -23,28 +30,35 @@ class LevelInterface extends StatelessWidget {
           Expanded(
             child: GridView.builder(
               padding: EdgeInsets.all(10),
-
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 4,
                 crossAxisSpacing: 20,
                 mainAxisSpacing: 20,
               ),
 
-              itemCount: maxCurrentLevel,
+              itemCount: LevelManager.levels.length,
 
               itemBuilder: (context, index) {
                 return ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            InGameInterface(currentLevel: index),
-                      ),
-                    );
-                  },
-
-                  child: Text("${index + 1}"),
+                  onPressed: LevelManager.levels[index].unlocked
+                      ? () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => InGameInterface(
+                                level: LevelManager.levels[index],
+                              ),
+                            ),
+                          ).then((_) {
+                            setState(() {});
+                          });
+                        }
+                      : null,
+                  child: Text(
+                    LevelManager.levels[index].unlocked
+                        ? "第${index + 1}关"
+                        : "🔒",
+                  ),
                 );
               },
             ),

@@ -32,7 +32,7 @@ class MainInterface extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) {
-                    return const LevelInterface();
+                    return LevelInterface();
                   },
                 ),
               );
