@@ -27,16 +27,10 @@ bool canPourTo(Bottle pour, Bottle receive) {
   return pour.colors.last == receive.colors.last; //判断表面颜色一样 一样就能倒
 }
 
-///动画数据(准备弃用?)
+///动画数据
 class AnimationData {
   int? from;
   int? to;
-
-  double angle = 0;
-
-  bool showWater = false;
-
-  //Offset waterPosition = Offset.zero;
 }
 
 class GameController {
