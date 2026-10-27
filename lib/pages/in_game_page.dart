@@ -1,6 +1,9 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:game/game/game_controller.dart';
 import 'package:game/game/game_status.dart';
+import 'package:game/models/BFS.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/models/data.dart';
 import 'package:game/models/level.dart';
@@ -69,6 +72,8 @@ class _InGameInterface extends State<InGameInterface> {
   ///- 接收瓶
   AnimatedBottle? to;
 
+  bool isAutoPlaying = false;
+
   ///动画版本号
   int animationGeneration = 0;
 
@@ -77,6 +82,13 @@ class _InGameInterface extends State<InGameInterface> {
 
   ///胜利判断
   bool isWin = false;
+
+  ///是否处于播放状态
+  bool play = false;
+  bool playNext = true;
+
+  ///播放的步数
+  Queue<Move> autoMoves = Queue<Move>();
 
   ///瓶子[index]在整个画布中的位置
   ///
@@ -159,8 +171,9 @@ class _InGameInterface extends State<InGameInterface> {
   ///
   ///[index]：当前点击的瓶子下标
   ///
-  void clickBottle(int index) {
+  Future<void> clickBottle(int index) async {
     if (nowLevel.status != GameStatus.ready) {
+      print('[点击瓶子] 提前返回，status=${nowLevel.status}');
       return;
     }
 
@@ -226,10 +239,23 @@ class _InGameInterface extends State<InGameInterface> {
 
         ///给第一次渲染时间
         final int id = animationGeneration;
-        Future.delayed(Duration(milliseconds: 50), () {
-          if (!mounted || id != animationGeneration) return;
-          playPourAnimation();
-        });
+
+        // 让 Flutter 有机会先构建更新后的界面
+        if (mounted) {
+          setState(() {});
+        }
+
+        await WidgetsBinding.instance.endOfFrame;
+
+        if (!mounted || id != animationGeneration) {
+          print(
+            '[点击瓶子] 动画启动前返回，'
+            'id=$id，generation=$animationGeneration',
+          );
+          return;
+        }
+
+        await playPourAnimation();
 
         if (debugOutput) {
           print("把${nowLevel.animation.from}倒进${nowLevel.animation.to}");
@@ -289,6 +315,18 @@ class _InGameInterface extends State<InGameInterface> {
     });
   }
 
+  // ///
+  // bool playStep(Move move) {
+  //   selectedBottle = move.from;
+  //   clickBottle(move.to);
+  //   return true;
+  // }
+
+  // ///
+  // bool playSteps() {
+  //   return true;
+  // }
+
   ///关卡初始化
   @override
   void initState() {
@@ -298,6 +336,8 @@ class _InGameInterface extends State<InGameInterface> {
     nowLevel.bottles = copyBottles(widget.level.bottles);
     selectedBottle = null;
     nowLevel.steps.clear();
+
+    //nowLevel.runBFS();
   }
 
   ///当前状态
@@ -368,7 +408,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// rotate 将动画瓶子旋转至指定角度
     setState(() {
@@ -377,7 +423,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// pouring 倒水
     ///   flow 倒水瓶开始减少
@@ -388,7 +440,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 5));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// pouring 倒水
     ///   flow 第一段水柱变长
@@ -398,7 +456,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// pouring 倒水
     ///   flow 第二段水柱变长
@@ -408,7 +472,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// pouring 倒水
     ///   flow 接收瓶开始增加
@@ -417,7 +487,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 200));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// pouring 倒水
     ///   done 水柱结束
@@ -434,7 +510,13 @@ class _InGameInterface extends State<InGameInterface> {
     // });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// recovery 瓶子回正
     setState(() {
@@ -443,7 +525,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// returning 瓶子归位
     setState(() {
@@ -453,7 +541,13 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) return;
+    if (!mounted || id != animationGeneration) {
+      print(
+        '[动画中断] mounted=$mounted，'
+        '动画id=$id，当前generation=$animationGeneration',
+      );
+      return;
+    }
 
     /// 真正倒水
     int quantity = nowLevel.pouringWater(
@@ -490,6 +584,35 @@ class _InGameInterface extends State<InGameInterface> {
         });
       });
       print("恭喜通关");
+    }
+  }
+
+  Future<void> playAutoMoves() async {
+    if (isAutoPlaying) {
+      print('[自动播放] 已在播放，忽略重复启动');
+      return;
+    }
+
+    isAutoPlaying = true;
+
+    try {
+      while (autoMoves.isNotEmpty && mounted) {
+        final move = autoMoves.removeFirst();
+        print('[自动播放] 开始 ${move.from} -> ${move.to}');
+
+        selectedBottle = move.from;
+        await clickBottle(move.to);
+
+        await WidgetsBinding.instance.endOfFrame;
+
+        print(
+          '[自动播放] 返回 status=${nowLevel.status}，'
+          '剩余=${autoMoves.length}',
+        );
+      }
+    } finally {
+      isAutoPlaying = false;
+      print('[自动播放] 播放循环结束');
     }
   }
 
@@ -795,6 +918,23 @@ class _InGameInterface extends State<InGameInterface> {
                             : null,
                         child: Text("撤销"),
                       ),
+                      ElevatedButton(
+                        onPressed: nowLevel.status == GameStatus.ready
+                            ? () {
+                                nowLevel.runBFS(debugOutput);
+                              }
+                            : null,
+                        child: Text("提示"),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          autoMoves = Queue<Move>.from(
+                            nowLevel.runBFS(debugOutput),
+                          );
+                          playAutoMoves();
+                        },
+                        child: Text("播放"),
+                      ),
                     ],
                   ),
                 ),
@@ -817,7 +957,7 @@ class _InGameInterface extends State<InGameInterface> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Text("恭喜通关"),
+                        Text("恭喜通关,用了${nowLevel.usedSteps()}步"),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -829,7 +969,6 @@ class _InGameInterface extends State<InGameInterface> {
                                     restartGame();
                                     animationGeneration = 0;
                                     isWin = false;
-                                    
                                   });
                                 },
                                 child: Text("下一关"),

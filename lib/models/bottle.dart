@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-
+import 'package:game/game/game_controller.dart';
 
 //颜色种类
 enum ColorType { red, blue, green, yellow }
@@ -17,6 +16,19 @@ Color typeToColor(ColorType color) {
       return Colors.yellow;
   }
 }
+
+// String typeToChar(ColorType color) {
+//   switch (color) {
+//     case ColorType.red:
+//       return "R";
+//     case ColorType.blue:
+//       return "B";
+//     case ColorType.green:
+//       return "G";
+//     case ColorType.yellow:
+//       return "Y";
+//   }
+// }
 
 //瓶子
 class Bottle {
@@ -40,4 +52,116 @@ class OffsetConfig {
   static const double mouthOffsetY = 8.0;
 
   static const double streamWidthOffset = -2;
+}
+
+///创建标准瓶子()
+List<Bottle> generateBottles(int colorCount, int emptyCount) {
+  List<Bottle> bottles = [];
+  //给瓶子填色
+  for (int i = 0; i < colorCount; i++) {
+    ColorType color = ColorType.values[i % 4];
+    bottles.add(Bottle([color, color, color, color]));
+  }
+  //创建空瓶
+  for (int i = 0; i < emptyCount; i++) {
+    bottles.add(Bottle([]));
+  }
+  return bottles;
+}
+
+///返回瓶子 [pour] 可向瓶子 [receive] 倒水的数量
+///
+/// 如果不能倒水：返回 0
+///
+/// - [pour]：倒水瓶子
+/// - [receive]：接收瓶子
+int pourWaterQuantity(Bottle pour, Bottle receive) {
+  if (!canPourTo(pour, receive)) {
+    return 0;
+  }
+
+  int count = countTopColor(pour);
+
+  int space = Bottle.capacity - receive.colors.length; //剩余空间
+
+  return count < space ? count : space; //可以倒的数量
+}
+
+///计算 瓶子[bottle] 表面相同颜色数量
+///
+///- [bottle]：瓶子
+///
+///瓶子为空时返回 0
+int countTopColor(Bottle bottle) {
+  if (bottle.colors.isEmpty) return 0;
+
+  ColorType top = bottle.colors.last;
+
+  int count = 0;
+
+  for (int i = bottle.colors.length - 1; i >= 0; i--) {
+    if (bottle.colors[i] == top) {
+      count++;
+    } else {
+      break;
+    }
+  }
+
+  return count;
+}
+
+/// 将颜料从 [pour] 瓶倒入 [receive] 瓶。
+///
+/// - [pour]：来源瓶子
+/// - [receive]：目标瓶子
+/// - [quantity]：可选，直接指定倒水数量
+/// - [condition]：是否启用颜色判断，默认为 true (启用)
+///
+/// 返回本次倒水的数量；
+/// 不启用颜色判断：若没有指定[quantity]，则默认倒一格颜料
+///
+/// 如果两个瓶子之间不能倒水，则返回 0
+int pouringWater(
+  Bottle pour,
+  Bottle receive, {
+  int? quantity,
+  bool condition = true,
+}) {
+  if (condition == false) {
+    quantity ??= 1;
+
+    if (pour.colors.length < quantity ||
+        Bottle.capacity - receive.colors.length < quantity) {
+      return 0;
+    }
+
+    for (int i = 0; i < quantity; i++) {
+      receive.colors.add(pour.colors.removeLast());
+    }
+
+    return quantity;
+  }
+
+  int moveCount = pourWaterQuantity(pour, receive);
+  if (moveCount == 0) {
+    return 0;
+  }
+
+  if (quantity != null) //如果有指定倒颜料数量
+  {
+    if (quantity > moveCount) {
+      return 0;
+    }
+
+    for (int i = 0; i < quantity; i++) {
+      receive.colors.add(pour.colors.removeLast());
+    }
+    return quantity;
+  }
+
+  for (int i = 0; i < moveCount; i++) {
+    receive.colors.add(pour.colors.removeLast());
+  }
+
+  return moveCount;
 }

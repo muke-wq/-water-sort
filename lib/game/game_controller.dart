@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'package:flutter/cupertino.dart';
+import 'package:game/models/BFS.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/models/level.dart';
 import 'package:game/models/step.dart';
@@ -46,7 +50,11 @@ class GameController {
 
   List<Move> moves = [];
 
+  //合法步骤的步骤集
   List<Move> canMoves = [];
+
+  //包含不合法的步骤(颜色不相同)的步骤集
+  List<Move> allMoves = [];
 
   AnimationData animation = AnimationData();
 
@@ -66,7 +74,7 @@ class GameController {
 
   ///返回瓶子 [pourIndex] 可向瓶子 [receiveIndex] 倒水的数量
   ///
-  /// 如果不能倒水：返回 0 
+  /// 如果不能倒水：返回 0
   ///
   /// - [pourIndex]：倒水瓶子的下标
   /// - [receiveIndex]：接收瓶子的下标
@@ -82,16 +90,40 @@ class GameController {
     return count < space ? count : space; //可以倒的数量
   }
 
-  /// 将颜料从 [from] 瓶倒入 [to] 瓶。
+  /// 将颜料从 [pourIndex] 瓶倒入 [receiveIndex] 瓶。
   ///
-  /// - [from]：来源瓶子的下标
-  /// - [to]：目标瓶子的下标
+  /// - [pourIndex]：来源瓶子的下标
+  /// - [receiveIndex]：目标瓶子的下标
   /// - [quantity]：可选，直接指定倒水数量
-  /// 
+  /// - [condition]：是否启用颜色判断，默认为 true (启用)
+  ///
   /// 返回本次倒水的数量；
-  /// 
-  /// 如果两个瓶子之间不能倒水，则返回 0 
-  int pouringWater(int pourIndex, int receiveIndex, [int? quantity]) {
+  /// 不启用颜色判断：若没有指定[quantity]，则默认倒一格颜料
+  ///
+  /// 如果两个瓶子之间不能倒水，则返回 0
+  int pouringWater(
+    int pourIndex,
+    int receiveIndex, {
+    int? quantity,
+    bool condition = true,
+  }) {
+    if (condition == false) {
+      quantity ??= 1;
+
+      if (bottles[pourIndex].colors.length < quantity ||
+          Bottle.capacity - bottles[receiveIndex].colors.length < quantity) {
+        return 0;
+      }
+
+      for (int i = 0; i < quantity; i++) {
+        bottles[receiveIndex].colors.add(
+          bottles[pourIndex].colors.removeLast(),
+        );
+      }
+
+      return quantity;
+    }
+
     int moveCount = pourWaterQuantity(pourIndex, receiveIndex);
     if (moveCount == 0) {
       return 0;
@@ -99,6 +131,10 @@ class GameController {
 
     if (quantity != null) //如果有指定倒颜料数量
     {
+      if (quantity > moveCount) {
+        return 0;
+      }
+
       for (int i = 0; i < quantity; i++) {
         bottles[receiveIndex].colors.add(
           bottles[pourIndex].colors.removeLast(),
@@ -106,12 +142,6 @@ class GameController {
       }
       return quantity;
     }
-
-    // int count = countTopColor(pourIndex);
-
-    // int space = Bottle.capacity - bottles[receiveIndex].colors.length; //剩余空间
-
-    // int moveCount = count < space ? count : space; //可以倒的数量
 
     for (int i = 0; i < moveCount; i++) {
       bottles[receiveIndex].colors.add(bottles[pourIndex].colors.removeLast());
@@ -145,8 +175,6 @@ class GameController {
 
   //按模板生成完成状态
   void createSolvedLevel(LevelTemplate template) {
-    //List<Bottle>
-    //bottles = [];
     int colorCount = ColorType.values.length;
 
     for (int i = 0; i < template.colorCount; i++) {
@@ -159,63 +187,93 @@ class GameController {
     }
   }
 
-  //当前可移动步骤集
-  List<Move> getPossibleMoves() {
-    List<Move> canMoves = [];
-    for (int i = 0; i < bottles.length; i++) {
-      for (int j = 0; j < bottles.length; j++) {
-        if (i == j) {
+  ///当前可移动步骤集
+  void getPossibleMoves() {
+    for (int from = 0; from < bottles.length; from++) {
+      for (int to = 0; to < bottles.length; to++) {
+        if (from == to) {
           continue;
         }
-        if (canPourToIndex(i, j)) {
-          canMoves.add(Move(i, j));
+        if (canPourToIndex(from, to)) {
+          canMoves.add(Move(from, to));
         }
       }
     }
-    return canMoves;
   }
 
-  // Move scoreMove(Move move) {
-  //   int score = 0;
-  //   Bottle from = bottles[move.from];
-  //   Bottle to = bottles[move.to];
+  ///所有倒颜料步骤集(包含颜色不相同步骤)
+  void getAllMoves() {
+    for (int from = 0; from < bottles.length; from++) {
+      for (int to = 0; to < bottles.length; to++) {
+        if (from == to) {
+          continue;
+        }
+        if (bottles[from].colors.isEmpty) {
+          continue;
+        }
+        if (bottles[to].colors.length == Bottle.capacity) {
+          continue;
+        }
+        allMoves.add(Move(from, to));
+      }
+    }
+  }
 
-  //   //倒入非空瓶
-  //   if (to.colors.isNotEmpty) {
-  //     score += 10;
-  //   }
+  ///计算步骤权重分
+  int scoreMove(Move move) {
+    int score = 10;
+    Bottle from = bottles[move.from];
+    Bottle to = bottles[move.to];
 
-  //   //倒完产生混合
-  //   if (from.colors.isNotEmpty) {
-  //     if (from.colors.last != to.colors.last) {
-  //       score += 20;
-  //     }
-  //   }
+    //倒入非空瓶
+    if (to.colors.isNotEmpty) {
+      score += 10;
 
-  //   //倒的数量多
-  //   score += countTopColor(from);
+      //倒完产生混合
+      if (from.colors.last != to.colors.last) {
+        score += 20;
+      }
+    }
 
-  //   return score;
-  // }
+    return score;
+  }
 
-  //打乱
-  // Step shuffleLevel(
-  //   List<Bottle> bottles,
-  //   List<(int, int)> move,
-  //   Step previousStep,
-  // ) {
-  //   Random random = Random();
-  //   int nb = random.nextInt(move.length);
-  //   if (previousStep.from == move[nb].$2) {}
-  //   pouringWater(move[nb].$1, move[nb].$2, 1);
-  //   return Step(move[nb].$1, move[nb].$2, 1, bottles[move[nb].$2].colors.last);
-  // }
+  ///给步骤集内每一个计算权重
+  void allMoveScore() {
+    if (allMoves.isEmpty) {
+      getAllMoves();
+    }
+    for (final move in allMoves) {
+      move.source = scoreMove(move);
+    }
+  }
 
-  // //Random level
-  // //生成随机关卡
-  // void randomLevel(LevelTemplate template) {
-  //   createSolvedLevel(template);
-  // }
+  ///按权重打乱
+  void shuffleLevel(List<Bottle> bottles) {
+    int totalWeight = 0;
+
+    //计算总权重
+    for (final move in allMoves) {
+      totalWeight += move.source;
+    }
+
+    Random random = Random();
+    int number = random.nextInt(totalWeight);
+
+    for (final move in allMoves) {
+      number -= move.source;
+
+      if (number < 0) {
+        pouringWater(move.from, move.to, condition: false);
+        return;
+      }
+    }
+  }
+
+  ///当前使用的步数
+  int usedSteps() {
+    return steps.length;
+  }
 
   ///判断游戏胜利 <br>
   ///胜利条件：
@@ -232,4 +290,38 @@ class GameController {
               bottle.colors.every((color) => color == bottle.colors.first),
     );
   }
+
+  ///输出Move
+  void printMove(Move move) {
+    final canSolve = rBFS(bottles);
+
+    if (canSolve.isNotEmpty) {
+      print("找到解,共${canSolve.length}步：");
+      for (var m in canSolve) {
+        print("${m.from + 1}倒${m.to + 1},${m.quantity}格");
+      }
+    } else {
+      print("未找到解!");
+    }
+  }
+
+  List<Move> runBFS([bool debug = false]) {
+    final canSolve = rBFS(bottles);
+    if (!debug) return canSolve;
+
+    if (canSolve.isNotEmpty) {
+      print("找到解,共${canSolve.length}步：");
+      for (var m in canSolve) {
+        print("${m.from + 1}倒${m.to + 1},${m.quantity}格");
+      }
+    } else {
+      print("未找到解!");
+    }
+    return canSolve;
+  }
+
+  // bool playSteps(Move move) {
+
+  //   return
+  // }
 }

@@ -6,18 +6,33 @@ class LevelManager {
   static List<Level> levels = [
     Level(1, [
       Bottle([ColorType.red, ColorType.blue, ColorType.green, ColorType.red]),
-      Bottle([ColorType.blue, ColorType.yellow, ColorType.red, ColorType.green]),
-      Bottle([ColorType.green, ColorType.red, ColorType.yellow, ColorType.blue]),
-      Bottle([ColorType.yellow, ColorType.green, ColorType.blue, ColorType.yellow]),
+      Bottle([
+        ColorType.blue,
+        ColorType.yellow,
+        ColorType.red,
+        ColorType.green,
+      ]),
+      Bottle([
+        ColorType.green,
+        ColorType.red,
+        ColorType.yellow,
+        ColorType.blue,
+      ]),
+      Bottle([
+        ColorType.yellow,
+        ColorType.green,
+        ColorType.blue,
+        ColorType.yellow,
+      ]),
       Bottle([]),
       Bottle([]),
     ], unlocked: true),
     Level(2, [
-      Bottle([ColorType.red, ColorType.red, ColorType.red, ColorType.red]),
-      Bottle([ColorType.red, ColorType.red, ColorType.red, ColorType.red]),
-      Bottle([ColorType.red, ColorType.red, ColorType.red, ColorType.red]),
+      Bottle([ColorType.red, ColorType.red, ColorType.red]),
+      Bottle([ColorType.red]),
       Bottle([]),
-    ]),
+      Bottle([]),
+    ], unlocked: true),
   ];
 
   static bool isCompleted(int index) {
@@ -25,7 +40,7 @@ class LevelManager {
       levels[index].completed = true;
       return true;
     }
-    return false; 
+    return false;
   }
 
   static bool unlockLevels(int index) {
@@ -34,5 +49,9 @@ class LevelManager {
       return true;
     }
     return false;
+  }
+
+  static void addLevel(Level level) {
+    levels.add(level);
   }
 }

@@ -2,18 +2,25 @@
 import 'package:flutter/material.dart';
 //import 'package:game/models/bottle.dart';
 import 'package:game/models/data.dart';
+import 'package:game/models/level.dart';
 //import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
 
 class LevelInterface extends StatefulWidget {
   const LevelInterface({super.key});
 
-  //final int maxCurrentLevel = 28;
   @override
   State<LevelInterface> createState() => _LevelInterface();
 }
 
 class _LevelInterface extends State<LevelInterface> {
+  @override
+  void initState() {
+    CreateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(5, 2, 50));
+    LevelManager.levels.add(level.createLevel());
+    LevelManager.levels.last.unlocked = true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -54,11 +61,13 @@ class _LevelInterface extends State<LevelInterface> {
                           });
                         }
                       : null,
-                  child: Text(
-                    LevelManager.levels[index].unlocked
-                        ? "第${index + 1}关"
-                        : "🔒",
-                  ),
+                  child: //index + 1 == LevelManager.levels.length
+                      //? Text("+"):
+                      Text(
+                        LevelManager.levels[index].unlocked
+                            ? "第${index + 1}关"
+                            : "🔒",
+                      ),
                 );
               },
             ),
