@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 //import 'package:game/models/bottle.dart';
 import 'package:game/models/data.dart';
-import 'package:game/models/level.dart';
+//import 'package:game/models/level.dart';
 //import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
 
@@ -16,16 +16,17 @@ class LevelInterface extends StatefulWidget {
 class _LevelInterface extends State<LevelInterface> {
   @override
   void initState() {
-    CreateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(5, 2, 50));
-    LevelManager.levels.add(level.createLevel());
-    LevelManager.levels.last.unlocked = true;
+    //reateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(6, 1, 50));
+    //LevelManager.levels.add(level.createLevel());
+    //LevelManager.levels.last.unlocked = true;
+    super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    double width = size.width;
-    double height = size.height;
+    //final size = MediaQuery.of(context).size;
+    //double width = size.width;
+    //double height = size.height;
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
@@ -65,7 +66,7 @@ class _LevelInterface extends State<LevelInterface> {
                       //? Text("+"):
                       Text(
                         LevelManager.levels[index].unlocked
-                            ? "第${index + 1}关"
+                            ? "${index + 1}"
                             : "🔒",
                       ),
                 );

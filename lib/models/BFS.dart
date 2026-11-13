@@ -1,51 +1,12 @@
 import 'dart:collection';
 
+import 'package:flutter/cupertino.dart';
 import 'package:game/game/game_controller.dart';
 import 'package:game/models/step.dart';
 
 import 'bottle.dart';
 import 'level.dart';
 
-///bfs计算
-// List<S> bfs<S>({
-//   required S start,
-//   required bool Function(S) isGoal,
-//   required Iterable<S> Function(S) getNextStates,
-//   required String Function(S) getKey,
-// }) {
-//   final queue = Queue<(S, int)>();
-//   queue.add((start, 0));
-//   int explored = 0;
-//   int generated = 0;
-
-//   final visited = <String>{getKey(start)};
-
-//   while (queue.isNotEmpty) {
-//     final current = queue.first.$1;
-//     final steps = queue.removeFirst().$2;
-
-//     explored++;
-//     if (isGoal(current)) {
-//       print('探索状态：$explored');
-//       print('生成状态：$generated');
-//       print('最少倒水步数：$steps');
-//       return [current];
-//     }
-
-//     for (final next in getNextStates(current)) {
-//       generated++;
-
-//       final key = getKey(next);
-
-//       if (visited.contains(key)) continue;
-
-//       visited.add(key);
-//       queue.add((next, steps + 1));
-//     }
-//   }
-
-//   return [];
-// }
 List<Move> bfs({
   required List<Bottle> start,
   required bool Function(List<Bottle>) isGoal,
@@ -55,6 +16,8 @@ List<Move> bfs({
 }) {
   final queue = Queue<List<Bottle>>();
   queue.add(start);
+  int explored = 0;
+  int generated = 0;
 
   final startKey = getKey(start);
 
@@ -71,6 +34,7 @@ List<Move> bfs({
     final current = queue.removeFirst();
     final currentKey = getKey(current);
 
+    explored++;
     // 第一次找到目标状态，就是最短路径
     if (isGoal(current)) {
       final path = <Move>[];
@@ -82,12 +46,16 @@ List<Move> bfs({
         key = parentKey[key]!;
       }
 
+      print('探索状态：$explored');
+      print('生成状态：$generated');
+
       return path.reversed.toList();
     }
 
     for (final move in getPossibleMoves(current)) {
       final next = createNextStates(current, move);
       final nextKey = getKey(next);
+      generated++;
 
       if (visited.contains(nextKey)) continue;
 
@@ -135,7 +103,13 @@ int countTopColor(Bottle bottle) {
 ///输出 颜色,颜色,... | 形式字符串
 ///例：1,1,1,1|2,2,2,2||
 String getKey(List<Bottle> bottles) {
-  return bottles.map((b) => b.colors.map((c) => c.index).join(',')).join('|');
+  final keys = bottles.map((b) {
+    return b.colors.map((c) => c.index).join(',');
+  }).toList();
+
+  keys.sort();
+
+  return keys.join('|');
 }
 
 ///判断瓶子完成状态
@@ -206,6 +180,8 @@ Iterable<List<Bottle>> getNextStates(List<Bottle> current) {
 ///- 找到结果返回最短路径 List<Move>
 ///- 未找到结果返回空 []
 List<Move> rBFS(List<Bottle> bottles) {
+  final sw = Stopwatch()..start();
+
   final result = bfs(
     start: bottles,
     isGoal: isGoal,
@@ -213,6 +189,9 @@ List<Move> rBFS(List<Bottle> bottles) {
     createNextStates: createNextStates,
     getKey: getKey,
   );
+
+  sw.stop();
+  debugPrint('[Worker] BFS计算耗时: ${sw.elapsedMilliseconds}ms');
 
   return result.isNotEmpty ? result : [];
 }

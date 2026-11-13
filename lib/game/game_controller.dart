@@ -1,6 +1,5 @@
 import 'dart:math';
-
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:game/models/BFS.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/models/level.dart';
@@ -305,8 +304,8 @@ class GameController {
     }
   }
 
-  List<Move> runBFS([bool debug = false]) {
-    final canSolve = rBFS(bottles);
+  Future<List<Move>>  runBFS([bool debug = false]) async {
+    List<Move> canSolve = await compute(rBFS, bottles) ;
     if (!debug) return canSolve;
 
     if (canSolve.isNotEmpty) {
@@ -319,6 +318,8 @@ class GameController {
     }
     return canSolve;
   }
+
+
 
   // bool playSteps(Move move) {
 

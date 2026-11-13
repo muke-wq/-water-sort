@@ -197,20 +197,4 @@ class CreateLevelController {
 
     return Level(id, bottles);
   }
-
-  ///
-  ///
-  ///
-  String getKey(List<Bottle> bottles) {
-    return bottles.map((b) => b.colors.map((c) => c.index).join(',')).join('|');
-  }
-
-  ///
-  ///
-  ///
-  List<List<String>> BottleToKey(List<Bottle> bottles) {
-    return bottles
-        .map((b) => b.colors.map((c) => c.index.toString()).toList())
-        .toList();
-  }
 }
