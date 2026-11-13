@@ -46,8 +46,8 @@ List<Move> bfs({
         key = parentKey[key]!;
       }
 
-      print('探索状态：$explored');
-      print('生成状态：$generated');
+      // print('探索状态：$explored');
+      // print('生成状态：$generated');
 
       return path.reversed.toList();
     }
@@ -190,8 +190,8 @@ List<Move> rBFS(List<Bottle> bottles) {
     getKey: getKey,
   );
 
-  sw.stop();
-  debugPrint('[Worker] BFS计算耗时: ${sw.elapsedMilliseconds}ms');
+  //sw.stop();
+  //debugPrint('[Worker] BFS计算耗时: ${sw.elapsedMilliseconds}ms');
 
   return result.isNotEmpty ? result : [];
 }

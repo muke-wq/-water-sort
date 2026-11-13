@@ -79,15 +79,16 @@ class _InGameInterface extends State<InGameInterface> {
   ///- 接收瓶
   AnimatedBottle? to;
 
+  //是否处于播放状态
   bool isAutoPlaying = false;
 
   ///动画版本号
   int animationGeneration = 0;
 
-  /// 状态版本
+  ///状态版本
   int boardVersion = 0;
 
-  /// 自动播放任务版本
+  ///自动播放任务版本
   int autoGeneration = 0;
 
   ///debug输出
@@ -95,10 +96,6 @@ class _InGameInterface extends State<InGameInterface> {
 
   ///胜利判断
   bool isWin = false;
-
-  ///是否处于播放状态
-  bool play = false;
-  bool playNext = true;
 
   ///播放的步数
   Queue<Move> autoMoves = Queue<Move>();
@@ -112,14 +109,11 @@ class _InGameInterface extends State<InGameInterface> {
   ///是否在计算提示
   bool isSolvingHint = false;
 
+  ///是否在计算提示
+  bool isSolvingAuto = false;
+
   ///布局信息
   late BoardLayout layout;
-
-  // 第一段水柱目标长度
-  //double waterColumnOneTargetLength = 0;
-
-  // 第二段水柱目标高度
-  //double waterColumnTwoTargetHeight = 0;
 
   // 两段水柱的连接点
   Offset? waterJointPoint;
@@ -314,6 +308,29 @@ class _InGameInterface extends State<InGameInterface> {
     waterColumnTwo.height = 0;
   }
 
+  //判断动画版本
+  // bool isAnimationCurrent(int id, int version) {
+  //   return mounted && id == animationGeneration && version == boardVersion;
+  // }
+
+  bool isAnimationCurrent(int id, int version) {
+    final valid =
+        mounted && id == animationGeneration && version == boardVersion;
+
+    if (!valid) {
+      debugPrint(
+        '[动画检查失败] '
+        'mounted=$mounted, '
+        'id=$id, '
+        'animationGeneration=$animationGeneration, '
+        'taskBoardVersion=$version, '
+        'boardVersion=$boardVersion',
+      );
+    }
+
+    return valid;
+  }
+
   ///瓶子点击事件
   ///
   ///- 点击未选中的瓶子：选中该瓶子
@@ -323,12 +340,11 @@ class _InGameInterface extends State<InGameInterface> {
   ///[index]：当前点击的瓶子下标
   ///
   Future<void> clickBottle(int index) async {
-    if (nowLevel.status != GameStatus.ready) {
-      //print('[点击瓶子] 提前返回，status=${nowLevel.status}');
+    if (!mounted || nowLevel.status != GameStatus.ready) {
       return;
     }
 
-    ///清理提示
+    // 清理提示
     setState(() {
       hintFrom = null;
       hintTo = null;
@@ -336,21 +352,28 @@ class _InGameInterface extends State<InGameInterface> {
 
     if (selectedBottle == null) {
       selectedBottle = index;
-      if (debugOutput) print("你选择了$index号瓶");
     } else if (selectedBottle == index) {
       selectedBottle = null;
     } else {
-      if (nowLevel.canPourToIndex(selectedBottle!, index)) {
+      //保存来源索引
+      final fromIndex = selectedBottle!;
+
+      if (nowLevel.canPourToIndex(fromIndex, index)) {
+        boardVersion++;
+
+        // 创建新的动画身份
+        final id = ++animationGeneration;
+        final version = boardVersion;
+
         nowLevel.status = GameStatus.moving;
 
-        nowLevel.animation.from = selectedBottle;
+        nowLevel.animation.from = fromIndex;
         nowLevel.animation.to = index;
 
-        ///给动画瓶子初始化属性
         initializeTheAnimatedBottle(
-          selectedBottle!,
+          fromIndex,
           index,
-          layout.getBottlePlacement(selectedBottle!),
+          layout.getBottlePlacement(fromIndex),
           layout.getBottlePlacement(index),
         );
 
@@ -358,79 +381,39 @@ class _InGameInterface extends State<InGameInterface> {
 
         initializeWaterStreams();
 
-        // ///设置水柱坐标
-
-        // ///此处坐标为相对坐标 以from瓶子右下角为基准 offset( 边框 + 边距 , [from]待移动的颜料底部 + 边框 +边距 )
-        // waterColumnOne.positioned = Offset(
-        //   4,
-        //   from!.moveBottomIndex * bottleWaterHeight + 4,
-        // );
-
-        // /// offset(+4 , -40)
-        // waterColumnTwo.positioned = Offset(
-        //   to!.position.dx + (4 * scale),
-        //   to!.position.dy - (40 * scale),
-        // );
-
-        // ///设置水柱宽度
-        // ///宽度默认为颜料块宽度的0.2
-        // waterColumnOne.width = bottleWaterWidth * 0.2;
-        // waterColumnTwo.width = (bottleWaterWidth / 2 - 10) * scale;
-
-        ///设置水柱长度
-        ///瓶口多出部分 + 动画颜料块的高度
-        // waterColumnOne.height =
-        //     14 + (Bottle.capacity - from!.moveBottomIndex!) * bottleWaterHeight;
-        // waterColumnTwo.height =
-        //     44 +
-        //     (Bottle.capacity - to!.bottle.colors.length) * bottleWaterHeight;
-
-        // waterColumnOne.height = 0;
-        // waterColumnTwo.height = 0;
-
-        //initializeTheAnimatedBottle(selectedBottle!);
-
-        ///把要进行动画的颜料位置让出来
         for (int i = 0; i < from!.moveWater; i++) {
           from!.bottle.colors.removeLast();
         }
 
-        ///将原瓶透明化
-        nowLevel.bottles[nowLevel.animation.from!].transparent = true;
-        nowLevel.bottles[nowLevel.animation.to!].transparent = true;
+        nowLevel.bottles[fromIndex].transparent = true;
+        nowLevel.bottles[index].transparent = true;
 
-        ///获取动画瓶移动位置
         final target = layout.getBottlePosition(index);
+
         movingPosition = Offset(
           target.dx - (bottleWaterWidth * 1.5 * scale),
           target.dy - (80 * scale),
         );
 
-        ///给第一次渲染时间
-        final int id = animationGeneration;
-
-        // 让 Flutter 有机会先构建更新后的界面
         if (mounted) {
           setState(() {});
         }
 
+        // 等待首次渲染
         await WidgetsBinding.instance.endOfFrame;
 
-        if (!mounted || id != animationGeneration) {
-          if (debugOutput) {
-            print(
-              '[点击瓶子] 动画启动前返回，'
-              'id=$id，generation=$animationGeneration',
-            );
-          }
-
+        if (!isAnimationCurrent(id, version)) {
           return;
         }
 
-        await playPourAnimation();
+        // 播放倒水动画
+        await playPourAnimation(id: id, version: version);
+
+        if (!isAnimationCurrent(id, version)) {
+          return;
+        }
 
         if (debugOutput) {
-          print("把${nowLevel.animation.from}倒进${nowLevel.animation.to}");
           debugState();
           debugAnimationBottle();
           debugWaterColumn();
@@ -439,7 +422,10 @@ class _InGameInterface extends State<InGameInterface> {
         print("不能倒水");
       }
     }
-    setState(() {});
+
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   ///撤销操作
@@ -465,31 +451,52 @@ class _InGameInterface extends State<InGameInterface> {
     return true;
   }
 
-  ///重置动画
+  ///重置动画状态
   void resetAnimation() {
+    //恢复原瓶透明状态
+    final indexes = [nowLevel.animation.from, nowLevel.animation.to];
+
+    for (final index in indexes) {
+      if (index != null && index >= 0 && index < nowLevel.bottles.length) {
+        nowLevel.bottles[index].transparent = false;
+      }
+    }
+
+    //恢复游戏状态
     nowLevel.status = GameStatus.ready;
     nowLevel.waterStatus = WaterStatus.ready;
 
+    //清除动画索引
     nowLevel.animation.from = null;
     nowLevel.animation.to = null;
 
+    //清除动画对象
     from = null;
     to = null;
 
+    //重置水柱
     waterColumnOne = Water(width: 0, height: 0);
     waterColumnTwo = Water(width: 0, height: 0);
 
+    //清除移动目标
     movingPosition = null;
   }
 
   ///重置瓶子
   void restartGame() {
+    debugPrint(
+      '[游戏重置] '
+      'boardVersion=$boardVersion, '
+      'animationGeneration=$animationGeneration',
+    );
+
     boardVersion++;
     autoGeneration++;
     animationGeneration++;
 
     autoMoves.clear();
     isAutoPlaying = false;
+    isSolvingAuto = false;
     setState(() {
       resetAnimation();
 
@@ -520,6 +527,8 @@ class _InGameInterface extends State<InGameInterface> {
   ///销毁后使任务失效
   @override
   void dispose() {
+    debugPrint('[页面销毁]');
+
     boardVersion++;
     animationGeneration++;
     autoGeneration++;
@@ -531,7 +540,11 @@ class _InGameInterface extends State<InGameInterface> {
   ///使用BFS搜索下一步提示并显示
   Future<void> showStepTips() async {
     ///不在等待状态
-    if (!mounted || nowLevel.status != GameStatus.ready || isSolvingHint) {
+    if (!mounted ||
+        nowLevel.status != GameStatus.ready ||
+        isSolvingHint ||
+        isAutoPlaying ||
+        isSolvingAuto) {
       return;
     }
 
@@ -615,7 +628,7 @@ class _InGameInterface extends State<InGameInterface> {
     MoveWaterHeight:${from!.moveWaterHeight}
 
     To 动画瓶子
-    Position:${to!..position}
+    Position:${to!.position}
     Size:${to!.size}
     MoveBottomIndex:${to!.moveBottomIndex}
     MoveColor:${to!.moveColor}
@@ -645,20 +658,20 @@ class _InGameInterface extends State<InGameInterface> {
   }
 
   ///倒水动画
-  Future<void> playPourAnimation() async {
-    animationGeneration++;
-    final int id = animationGeneration;
-
+  Future<void> playPourAnimation({
+    required int id,
+    required int version,
+  }) async {
     /// moving 将动画瓶子移至倒水点
     setState(() {
       from!.position = movingPosition!;
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -671,10 +684,10 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -690,10 +703,10 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 5));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -701,16 +714,14 @@ class _InGameInterface extends State<InGameInterface> {
     /// pouring 倒水
     ///   flow 第一段水柱变长
     setState(() {
-      // waterColumnOne.height =
-      //     20 + (Bottle.capacity - from!.moveBottomIndex) * bottleWaterHeight;
       waterColumnOne.height = calculateFirstStreamHeight();
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -718,22 +729,15 @@ class _InGameInterface extends State<InGameInterface> {
     /// pouring 倒水
     ///   flow 第二段水柱变长
 
-    //final scale = to!.size.height / 120;
-
     setState(() {
-      // waterColumnTwo.height =
-      //     (44 +
-      //         (Bottle.capacity - to!.bottle.colors.length) *
-      //             bottleWaterHeight) *
-      //     scale;
       waterColumnTwo.height = waterColumnTwo.targetHeight;
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -745,10 +749,10 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 200));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -768,10 +772,10 @@ class _InGameInterface extends State<InGameInterface> {
     // });
 
     await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -783,10 +787,10 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -799,10 +803,10 @@ class _InGameInterface extends State<InGameInterface> {
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted || id != animationGeneration) {
+    if (!isAnimationCurrent(id, version)) {
       print(
         '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前generation=$animationGeneration',
+        '动画id=$id，当前版本=$version',
       );
       return;
     }
@@ -823,18 +827,18 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// ready 回到等待状态
     setState(() {
-      nowLevel.bottles[nowLevel.animation.from!].transparent = false;
-      nowLevel.bottles[nowLevel.animation.to!].transparent = false;
       resetAnimation();
     });
-
-    final winVersion = boardVersion;
 
     if (!mounted) return;
 
     ///判断胜利
     Future.delayed(const Duration(milliseconds: 100), () {
-      if (!mounted || winVersion != boardVersion || !nowLevel.isWin()) {
+      if (!mounted ||
+          id != animationGeneration ||
+          version != boardVersion ||
+          nowLevel.status != GameStatus.ready ||
+          !nowLevel.isWin()) {
         return;
       }
 
@@ -846,7 +850,7 @@ class _InGameInterface extends State<InGameInterface> {
   }
 
   ///自动播放解
-  Future<void> playAutoMoves() async {
+  Future<void> playAutoMoves({required int generation}) async {
     if (isAutoPlaying) {
       if (debugOutput) {
         print('[自动播放] 已在播放，忽略重复启动');
@@ -854,29 +858,43 @@ class _InGameInterface extends State<InGameInterface> {
       return;
     }
 
-    isAutoPlaying = true;
+    setState(() {
+      isAutoPlaying = true;
+    });
 
     try {
-      while (autoMoves.isNotEmpty && mounted) {
+      while (mounted && generation == autoGeneration && autoMoves.isNotEmpty) {
         final move = autoMoves.removeFirst();
+
         if (debugOutput) {
           print('[自动播放] 开始 ${move.from} -> ${move.to}');
         }
 
         selectedBottle = move.from;
+
         await clickBottle(move.to);
+
+        //检测任务是否过期
+        if (!mounted || generation != autoGeneration) {
+          return;
+        }
 
         await WidgetsBinding.instance.endOfFrame;
 
-        if (debugOutput) {
-          print(
-            '[自动播放] 返回 status=${nowLevel.status}，'
-            '剩余=${autoMoves.length}',
-          );
+        if (!mounted || generation != autoGeneration) {
+          return;
         }
       }
+    } catch (e, stackTrace) {
+      debugPrint('[自动播放] 发生异常：$e');
+      debugPrintStack(stackTrace: stackTrace);
     } finally {
-      isAutoPlaying = false;
+      if (mounted && generation == autoGeneration) {
+        setState(() {
+          isAutoPlaying = false;
+        });
+      }
+
       if (debugOutput) {
         print('[自动播放] 播放循环结束');
       }
@@ -931,9 +949,14 @@ class _InGameInterface extends State<InGameInterface> {
                               width: placement.size.width,
                               height: placement.size.height,
                               child: InkWell(
-                                onTap: () {
-                                  clickBottle(index);
-                                },
+                                onTap:
+                                    isAutoPlaying ||
+                                        isSolvingAuto ||
+                                        isSolvingHint
+                                    ? null
+                                    : () {
+                                        clickBottle(index);
+                                      },
 
                                 child: FittedBox(
                                   fit: BoxFit.fill,
@@ -1101,7 +1124,10 @@ class _InGameInterface extends State<InGameInterface> {
                         ),
 
                         ElevatedButton(
-                          onPressed: nowLevel.status == GameStatus.ready
+                          onPressed:
+                              nowLevel.status == GameStatus.ready &&
+                                  !isAutoPlaying &&
+                                  !isSolvingAuto
                               ? () {
                                   if (cancel()) print("撤销成功");
                                 }
@@ -1110,10 +1136,9 @@ class _InGameInterface extends State<InGameInterface> {
                         ),
 
                         ElevatedButton(
-                          onPressed: isSolvingHint
-                              ? () {
-                                  print("正在求解，请稍候");
-                                }
+                          onPressed:
+                              isSolvingHint || isAutoPlaying || isSolvingAuto
+                              ? null
                               : () {
                                   showStepTips();
                                   print("开始求解");
@@ -1122,32 +1147,63 @@ class _InGameInterface extends State<InGameInterface> {
                         ),
 
                         ElevatedButton(
-                          onPressed: () async {
-                            final sw = Stopwatch()..start();
+                          onPressed:
+                              isAutoPlaying || isSolvingHint || isSolvingAuto
+                              ? null
+                              : () async {
+                                  final sw = Stopwatch()..start();
 
-                            debugPrint("[1]按钮已点击");
+                                  //记录任务启动时的状态
+                                  final version = boardVersion;
+                                  final task = ++autoGeneration;
+                                  final sourceLevel = nowLevel;
 
-                            final version = boardVersion;
-                            final task = ++autoGeneration;
+                                  setState(() {
+                                    isSolvingAuto = true;
+                                  });
 
-                            final result = await nowLevel.runBFS(false);
+                                  try {
+                                    // debugPrint('[BFS测试] 开始求解');
+                                    final result = await sourceLevel.runBFS(
+                                      false,
+                                    );
+                                    // debugPrint('[BFS测试] 求解返回 mounted=$mounted');
 
-                            debugPrint(
-                              "[2]BFS已返回，耗时${sw.elapsedMilliseconds} ms,"
-                              "找到${result.length}步",
-                            );
+                                    // if (!mounted) {
+                                    //   debugPrint('[BFS测试] 页面已销毁，丢弃结果');
+                                    //   return;
+                                    // }
 
-                            if (!mounted ||
-                                version != boardVersion ||
-                                task != autoGeneration ||
-                                nowLevel.status != GameStatus.ready) {
-                              return;
-                            }
+                                    if (!mounted ||
+                                        version != boardVersion ||
+                                        task != autoGeneration ||
+                                        !identical(sourceLevel, nowLevel) ||
+                                        sourceLevel.status !=
+                                            GameStatus.ready) {
+                                      return;
+                                    }
 
-                            autoMoves = Queue<Move>.from(result);
+                                    autoMoves = Queue<Move>.from(result);
 
-                            playAutoMoves();
-                          },
+                                    setState(() {
+                                      isSolvingAuto = false;
+                                    });
+
+                                    await playAutoMoves(generation: task);
+                                  } catch (e, stackTrace) {
+                                    debugPrint('[BFS] 求解失败：$e');
+                                    debugPrintStack(stackTrace: stackTrace);
+                                  } finally {
+                                    if (mounted &&
+                                        task == autoGeneration &&
+                                        isSolvingAuto) {
+                                      setState(() {
+                                        isSolvingAuto = false;
+                                      });
+                                    }
+                                  }
+                                },
+
                           child: const Text("播放"),
                         ),
                       ];
@@ -1198,7 +1254,6 @@ class _InGameInterface extends State<InGameInterface> {
                                   setState(() {
                                     level = LevelManager.levels[level.id];
                                     restartGame();
-                                    animationGeneration = 0;
                                     isWin = false;
                                   });
                                 },

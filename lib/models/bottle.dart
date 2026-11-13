@@ -293,21 +293,21 @@ class ArrangementSolver {
       );
     }
 
-    for (var e in m) {
-      print(
-        '布局:${e.rowCounts}, '
-        '缩放:${e.scale.toStringAsFixed(3)}, '
-        '匹配度:${e.aspectFit.toStringAsFixed(3)}, '
-        '均衡度:${e.rowBalance.toStringAsFixed(3)}, '
-        '综合评分:${calculateScore(e).toStringAsFixed(3)}',
-      );
-    }
+    // for (var e in m) {
+    //   print(
+    //     '布局:${e.rowCounts}, '
+    //     '缩放:${e.scale.toStringAsFixed(3)}, '
+    //     '匹配度:${e.aspectFit.toStringAsFixed(3)}, '
+    //     '均衡度:${e.rowBalance.toStringAsFixed(3)}, '
+    //     '综合评分:${calculateScore(e).toStringAsFixed(3)}',
+    //   );
+    // }
 
-    print(
-      '棋盘比例:$availableRatio, '
-      '匹配权重:$aspectWeight, '
-      '均衡权重:$balanceWeight',
-    );
+    // print(
+    //   '棋盘比例:$availableRatio, '
+    //   '匹配权重:$aspectWeight, '
+    //   '均衡权重:$balanceWeight',
+    // );
 
     //筛选缩小比例
     final comfortable = m.where((e) => e.scale >= minAcceptableScale).toList();
@@ -345,13 +345,13 @@ class ArrangementSolver {
 
     final bestScheme = candidates.first;
 
-    print(
-      '最终选择,布局:${bestScheme.rowCounts},'
-      '整体高:${bestScheme.gridHeight},'
-      '整体宽:${bestScheme.gridWidth},'
-      '宽高匹配度:${bestScheme.aspectFit},'
-      '缩放比例:${bestScheme.scale}',
-    );
+    // print(
+    //   '最终选择,布局:${bestScheme.rowCounts},'
+    //   '整体高:${bestScheme.gridHeight},'
+    //   '整体宽:${bestScheme.gridWidth},'
+    //   '宽高匹配度:${bestScheme.aspectFit},'
+    //   '缩放比例:${bestScheme.scale}',
+    // );
 
     return bestScheme;
   }
