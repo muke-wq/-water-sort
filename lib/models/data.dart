@@ -25,7 +25,7 @@ class LevelManager {
       Bottle([]),
       Bottle([]),
       Bottle([]),
-    ], unlocked: true),
+    ], unlocked: false),
     Level(3, [
       Bottle([ColorType.red, ColorType.red, ColorType.red, ColorType.yellow]),
       Bottle([ColorType.red, ColorType.red, ColorType.blue]),
@@ -45,26 +45,54 @@ class LevelManager {
         ColorType.yellow,
         ColorType.blue,
       ]),
-    ], unlocked: true),
+    ], unlocked: false),
   ];
 
-  static bool isCompleted(int index) {
-    if (index <= levels.length - 1) {
-      levels[index].completed = true;
-      return true;
+  // static bool isCompleted(int index) {
+  //   if (index <= levels.length - 1) {
+  //     levels[index].completed = true;
+  //     return true;
+  //   }
+  //   return false;
+  // }
+
+  // static bool unlockLevels(int index) {
+  //   if (index <= levels.length - 1) {
+  //     levels[index].unlocked = true;
+  //     return true;
+  //   }
+  //   return false;
+  // }
+
+  // static void addLevel(Level level) {
+  //   levels.add(level);
+  // }
+
+  ///获取下一关
+  static Level? getNextLevel(int currentLevelId) {
+    final nextIndex = currentLevelId;
+
+    if (nextIndex < 0 || nextIndex >= levels.length) {
+      return null;
     }
-    return false;
+
+    return levels[nextIndex];
   }
 
-  static bool unlockLevels(int index) {
-    if (index <= levels.length - 1) {
-      levels[index].unlocked = true;
-      return true;
-    }
-    return false;
-  }
+  ///完成当前关卡
+  static void completeLevel(int currentLevelId) {
+    final currentIndex = currentLevelId - 1;
 
-  static void addLevel(Level level) {
-    levels.add(level);
+    if (currentIndex < 0 || currentIndex >= levels.length) {
+      return;
+    }
+
+    levels[currentIndex].completed = true;
+
+    //解锁下一关
+    final nextLevel = getNextLevel(currentLevelId);
+    if (nextLevel != null) {
+      nextLevel.unlocked = true;
+    }
   }
 }

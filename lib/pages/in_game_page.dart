@@ -842,6 +842,9 @@ class _InGameInterface extends State<InGameInterface> {
         return;
       }
 
+      //标记关卡已完成
+      LevelManager.completeLevel(level.id);
+
       setState(() {
         isWin = true;
         selectedBottle = null;
@@ -899,6 +902,17 @@ class _InGameInterface extends State<InGameInterface> {
         print('[自动播放] 播放循环结束');
       }
     }
+  }
+
+  /// 切换下一关
+  void switchLevels() {
+    final nextLevel = LevelManager.getNextLevel(level.id);
+
+    if (nextLevel == null) return;
+
+    level = nextLevel.copy();
+
+    restartGame();
   }
 
   @override
@@ -1151,7 +1165,7 @@ class _InGameInterface extends State<InGameInterface> {
                               isAutoPlaying || isSolvingHint || isSolvingAuto
                               ? null
                               : () async {
-                                  final sw = Stopwatch()..start();
+                                  //final sw = Stopwatch()..start();
 
                                   //记录任务启动时的状态
                                   final version = boardVersion;
@@ -1248,13 +1262,11 @@ class _InGameInterface extends State<InGameInterface> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            if (LevelManager.unlockLevels(level.id))
+                            if (LevelManager.getNextLevel(level.id) != null)
                               ElevatedButton(
                                 onPressed: () {
                                   setState(() {
-                                    level = LevelManager.levels[level.id];
-                                    restartGame();
-                                    isWin = false;
+                                    switchLevels();
                                   });
                                 },
                                 child: Text("下一关"),
