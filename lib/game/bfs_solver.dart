@@ -1,11 +1,7 @@
 import 'dart:collection';
-
-import 'package:flutter/cupertino.dart';
 import 'package:game/game/game_controller.dart';
-import 'package:game/models/step.dart';
-
-import 'bottle.dart';
-import 'level.dart';
+import 'package:game/models/move.dart';
+import '../models/bottle.dart';
 
 List<Move> bfs({
   required List<Bottle> start,
@@ -16,8 +12,8 @@ List<Move> bfs({
 }) {
   final queue = Queue<List<Bottle>>();
   queue.add(start);
-  int explored = 0;
-  int generated = 0;
+  // int explored = 0;
+  // int generated = 0;
 
   final startKey = getKey(start);
 
@@ -34,7 +30,7 @@ List<Move> bfs({
     final current = queue.removeFirst();
     final currentKey = getKey(current);
 
-    explored++;
+    //explored++;
     // 第一次找到目标状态，就是最短路径
     if (isGoal(current)) {
       final path = <Move>[];
@@ -55,7 +51,7 @@ List<Move> bfs({
     for (final move in getPossibleMoves(current)) {
       final next = createNextStates(current, move);
       final nextKey = getKey(next);
-      generated++;
+      //generated++;
 
       if (visited.contains(nextKey)) continue;
 
@@ -180,7 +176,7 @@ Iterable<List<Bottle>> getNextStates(List<Bottle> current) {
 ///- 找到结果返回最短路径 List<Move>
 ///- 未找到结果返回空 []
 List<Move> rBFS(List<Bottle> bottles) {
-  final sw = Stopwatch()..start();
+  //final sw = Stopwatch()..start();
 
   final result = bfs(
     start: bottles,

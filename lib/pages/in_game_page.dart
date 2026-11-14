@@ -1,50 +1,21 @@
 import 'dart:collection';
 import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:game/animation/animated_bottle.dart';
+import 'package:game/animation/water_geometry.dart';
 import 'package:game/game/game_controller.dart';
 import 'package:game/game/game_status.dart';
-import 'package:game/models/BFS.dart';
+import 'package:game/game/bfs_solver.dart';
 import 'package:game/models/bottle.dart';
-import 'package:game/models/data.dart';
+import 'package:game/game/level_manager.dart';
 import 'package:game/models/level.dart';
-import 'package:game/widgets/animatedBottle_widget.dart';
+import 'package:game/models/move.dart';
+import 'package:game/widgets/animated_bottle_widget.dart';
 import 'package:game/widgets/bottle_widget.dart';
-import 'package:game/widgets/debugPoint_widget.dart';
+import 'package:game/widgets/debug_point_widget.dart';
 import 'package:game/widgets/paint_stream_widget.dart';
 import 'package:game/models/step.dart' as game;
-
-///动画瓶子类
-///
-///- [bottle]瓶子类
-///- [position]瓶子左上角坐标
-///- [angle]瓶子旋转角度
-///
-///- [moveColor]参与动画的颜料块颜色
-///- [moveWater]参与动画的颜料块数量
-///- [moveWaterHeight]参与动画的颜料块高度
-///- [moveBottomIndex]参与动画颜料块最下方颜料块的下标
-class AnimatedBottle {
-  Bottle bottle;
-  Offset position;
-  Size size;
-  double angle;
-  ColorType moveColor;
-  int moveWater;
-  double moveWaterHeight;
-  int moveBottomIndex;
-  AnimatedBottle({
-    required this.bottle,
-    required this.position,
-    required this.size,
-    this.angle = 0.0,
-    required this.moveColor,
-    required this.moveWater,
-    required this.moveWaterHeight,
-    required this.moveBottomIndex,
-  });
-}
 
 //游戏界面
 class InGameInterface extends StatefulWidget {
@@ -123,120 +94,6 @@ class _InGameInterface extends State<InGameInterface> {
 
   Offset? debugBottleSurface;
 
-  ///计算瓶口位置
-  Offset getRotatedBottlePoint({
-    required Offset bottlePosition,
-    required Size bottleSize,
-    required Offset localPoint,
-    required Size originalSize,
-    required double angle,
-  }) {
-    // 计算缩放比例
-    final scaleX = bottleSize.width / originalSize.width;
-    final scaleY = bottleSize.height / originalSize.height;
-
-    // 将原始局部坐标转换成实际尺寸
-    final point = Offset(localPoint.dx * scaleX, localPoint.dy * scaleY);
-
-    // 旋转中心
-    final center = Offset(bottleSize.width / 2, bottleSize.height / 2);
-
-    //
-    debugBottleCenter = bottlePosition + center;
-
-    // 相对于旋转中心的坐标
-    final dx = point.dx - center.dx;
-    final dy = point.dy - center.dy;
-
-    // 旋转
-    final rotated = Offset(
-      dx * math.cos(angle) - dy * math.sin(angle),
-      dx * math.sin(angle) + dy * math.cos(angle),
-    );
-
-    // 转换回棋盘全局坐标
-    return bottlePosition + center + rotated;
-  }
-
-  void prepareWaterGeometry() {
-    final targetScale = to!.size.height / 120;
-
-    final localY =
-        120 -
-        (from!.moveBottomIndex * bottleWaterHeight + 4) -
-        calculateFirstStreamHeight();
-
-    waterJointPoint = getRotatedBottlePoint(
-      bottlePosition: from!.position,
-      bottleSize: from!.size,
-      localPoint: Offset(32, localY),
-      originalSize: const Size(40, 120),
-      angle: from!.angle,
-    );
-
-    // 第二段从连接点开始
-    waterColumnTwo.positioned = Offset(
-      waterJointPoint!.dx - waterColumnTwo.width / 2,
-      waterJointPoint!.dy,
-    );
-
-    // 接收瓶当前液面
-    final surfaceY =
-        to!.position.dy +
-        (4 + (Bottle.capacity - to!.bottle.colors.length) * bottleWaterHeight) *
-            targetScale;
-
-    debugBottleSurface = Offset(waterJointPoint!.dx, surfaceY);
-
-    waterColumnTwo.targetHeight = math.max(0, surfaceY - waterJointPoint!.dy);
-  }
-
-  //计算第一次水柱的高
-  double calculateFirstStreamHeight() {
-    final sourceScaleX = from!.size.width / 40;
-    final sourceScaleY = from!.size.height / 120;
-
-    final targetScale = to!.size.height / 120;
-
-    // 第一段水柱的中心 X（原始瓶子坐标）
-    const localX = 32.0;
-
-    // 第二段水柱的宽度
-    waterColumnTwo.width = (bottleWaterWidth / 2 - 10) * targetScale;
-
-    // 保留你原来的水平偏移
-    final targetX =
-        to!.position.dx + 4 * targetScale + waterColumnTwo.width / 2;
-
-    // 瓶子旋转中心
-    final center = Offset(from!.size.width / 2, from!.size.height / 2);
-
-    // 第一段水柱中心的实际 X
-    final actualX = localX * sourceScaleX;
-
-    final dx = actualX - center.dx;
-
-    // 目标点相对于旋转中心的 X
-    final targetDx = targetX - from!.position.dx - center.dx;
-
-    final sinAngle = math.sin(from!.angle);
-
-    if (sinAngle.abs() < 0.000001) {
-      throw StateError('倒水瓶旋转角度不能为零');
-    }
-
-    // 反算旋转前的 Y 坐标
-    final actualY =
-        center.dy + (dx * math.cos(from!.angle) - targetDx) / sinAngle;
-
-    final localY = actualY / sourceScaleY;
-
-    // 第一段水柱原来的 bottom 定位
-    final bottom = from!.moveBottomIndex * bottleWaterHeight + 4;
-
-    return 120 - bottom - localY;
-  }
-
   ///初始化动画瓶子
   ///
   ///初始化分身瓶子动画状态
@@ -309,26 +166,8 @@ class _InGameInterface extends State<InGameInterface> {
   }
 
   //判断动画版本
-  // bool isAnimationCurrent(int id, int version) {
-  //   return mounted && id == animationGeneration && version == boardVersion;
-  // }
-
   bool isAnimationCurrent(int id, int version) {
-    final valid =
-        mounted && id == animationGeneration && version == boardVersion;
-
-    if (!valid) {
-      debugPrint(
-        '[动画检查失败] '
-        'mounted=$mounted, '
-        'id=$id, '
-        'animationGeneration=$animationGeneration, '
-        'taskBoardVersion=$version, '
-        'boardVersion=$boardVersion',
-      );
-    }
-
-    return valid;
+    return mounted && id == animationGeneration && version == boardVersion;
   }
 
   ///瓶子点击事件
@@ -692,14 +531,29 @@ class _InGameInterface extends State<InGameInterface> {
       return;
     }
 
-    prepareWaterGeometry();
+    final geometry = WaterGeometryCalculator(
+      from: from!,
+      to: to!,
+      bottleWaterHeight: bottleWaterHeight,
+      bottleWaterWidth: bottleWaterWidth,
+    ).calculate();
 
     /// pouring 倒水
     ///   flow 倒水瓶开始减少
     setState(() {
       nowLevel.status = GameStatus.pouring;
       nowLevel.waterStatus = WaterStatus.flow;
+
       from!.moveWaterHeight = 0;
+
+      waterJointPoint = geometry.jointPoint;
+      debugBottleSurface = geometry.receiverSurface;
+
+      waterColumnTwo.positioned = geometry.secondStreamPosition;
+
+      waterColumnTwo.width = geometry.secondStreamWidth;
+
+      waterColumnTwo.targetHeight = geometry.secondStreamHeight;
     });
 
     await Future.delayed(const Duration(milliseconds: 5));
@@ -714,7 +568,7 @@ class _InGameInterface extends State<InGameInterface> {
     /// pouring 倒水
     ///   flow 第一段水柱变长
     setState(() {
-      waterColumnOne.height = calculateFirstStreamHeight();
+      waterColumnOne.height = geometry.firstStreamHeight;
     });
 
     await Future.delayed(const Duration(milliseconds: 150));
@@ -1086,16 +940,10 @@ class _InGameInterface extends State<InGameInterface> {
                                   Colors.deepOrangeAccent,
                                 ),
 
-                              debugPoint(
-                                getRotatedBottlePoint(
-                                  bottlePosition: from!.position,
-                                  bottleSize: from!.size,
-                                  localPoint: Offset(40, 0),
-                                  originalSize: const Size(40, 120),
-                                  angle: from!.angle,
-                                ),
-                                Colors.indigoAccent,
-                              ),
+                              // debugPoint(
+                              //   ,
+                              //   Colors.indigoAccent,
+                              // ),
 
                               if (debugBottleSurface != null)
                                 debugPoint(

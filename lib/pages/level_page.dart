@@ -1,9 +1,6 @@
 //关卡选择页面
 import 'package:flutter/material.dart';
-//import 'package:game/models/bottle.dart';
-import 'package:game/models/data.dart';
-//import 'package:game/models/level.dart';
-//import 'package:game/models/level.dart';
+import 'package:game/game/level_manager.dart';
 import 'package:game/pages/in_game_page.dart';
 
 class LevelInterface extends StatefulWidget {
@@ -16,9 +13,9 @@ class LevelInterface extends StatefulWidget {
 class _LevelInterface extends State<LevelInterface> {
   @override
   void initState() {
-    //reateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(6, 1, 50));
-    //LevelManager.levels.add(level.createLevel());
-    //LevelManager.levels.last.unlocked = true;
+    // CreateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(6, 1, 50));
+    // LevelManager.levels.add(level.createLevel());
+    // LevelManager.levels.last.unlocked = true;
     super.initState();
   }
 

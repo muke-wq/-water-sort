@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:game/models/bottle.dart';
-//import 'package:game/pages/in_game_page.dart';
 import 'dart:math' as math;
 
 import 'package:game/widgets/bottle_widget.dart';

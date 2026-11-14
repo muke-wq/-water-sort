@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game/models/bottle.dart';
 
-const double bottleWaterWidth = 40;
-const double bottleWaterHeight = 28;
-
 ///静态水瓶
 class BottleWidget extends StatelessWidget {
   final Bottle bottle;

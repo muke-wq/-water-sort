@@ -1,8 +1,9 @@
 import 'dart:math' as math;
-//import 'dart:nativewrappers/_internal/vm/lib/math_patch.dart';
-
 import 'package:flutter/material.dart';
 import 'package:game/game/game_controller.dart';
+
+const double bottleWaterWidth = 40;
+const double bottleWaterHeight = 28;
 
 //颜色种类
 enum ColorType { red, blue, green, yellow, purple }
