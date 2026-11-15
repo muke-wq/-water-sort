@@ -12,6 +12,9 @@ class AnimationData {
   int? to;
 }
 
+/// 持有活跃棋盘、操作历史和动画阶段。
+///
+/// 倒水方法直接修改瓶组，页面负责动画和历史记录。
 class GameController {
   //游戏状态
   GameStatus status = GameStatus.ready;
@@ -250,12 +253,7 @@ class GameController {
     return steps.length;
   }
 
-  ///判断游戏胜利 <br>
-  ///胜利条件：
-  ///每一个瓶子内
-  /// - 颜色为空 <br>
-  /// 或
-  /// - 颜色一致
+  /// 每个瓶子为空或满瓶同色时返回 `true`。
   ///
   bool isWin() {
     return bottles.every(

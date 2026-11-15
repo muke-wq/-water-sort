@@ -21,14 +21,14 @@ Color typeToColor(ColorType color) {
   }
 }
 
-///瓶子类
-///- []
+/// 容量为四格的瓶子，颜色按瓶底到瓶顶排列。
 class Bottle {
   static const capacity = 4;
   List<ColorType> colors;
   bool transparent = false;
   Bottle(this.colors);
 
+  /// 复制颜色列表，副本采用默认可见状态。
   Bottle copy() {
     return Bottle(List.from(colors));
   }

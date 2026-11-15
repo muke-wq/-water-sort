@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:game/widgets/bottle_widget.dart';
 
+/// 用隐式动画渲染瓶体位置、旋转和倒水涉及的独立水块。
 class AnimatedBottleWidget extends StatelessWidget {
   final Bottle bottle;
   final BottlePlacement placement;

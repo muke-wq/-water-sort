@@ -1,7 +1,7 @@
 import 'package:game/models/bottle.dart';
 import 'package:game/models/level.dart';
 
-///存储关卡数据
+/// 保存固定关卡和应用运行期间的完成、解锁标记。
 class LevelManager {
   static List<Level> levels = [
     Level(1, [
@@ -48,7 +48,7 @@ class LevelManager {
     ], unlocked: false),
   ];
 
-  ///获取下一关
+  /// 根据从 1 开始的连续编号返回下一关，越界时返回 `null`。
   static Level? getNextLevel(int currentLevelId) {
     final nextIndex = currentLevelId;
 

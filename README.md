@@ -1,16 +1,24 @@
-# game
+# 水排序游戏
 
-A new Flutter project.
+使用 Flutter 和 Dart 开发的水排序益智游戏。点击源瓶，再点击空瓶或顶部同色且有剩余容量的瓶子，即可倒入能容纳的最大数量的连续同色水块。每个瓶子为空或装满同一种颜色时通关。
 
-## Getting Started
+- 三个固定关卡，通关后解锁下一关，进度保存在本次运行的内存中。
+- 支持撤销、重置、BFS 单步提示和自动播放。
+- 倒水使用瓶体移动与旋转、两段水柱和液面动画。棋盘根据可用空间排列瓶子。
 
-This project is a starting point for a Flutter application.
+项目使用 Flutter Material 组件，Dart SDK 约束为 `^3.9.2`。安装兼容的 Flutter SDK 和 Chrome 后，在仓库根目录启动 Web 版本。
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter pub get
+flutter run -d chrome
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+使用其他平台时，运行 `flutter devices` 查看设备，并将 `chrome` 换成目标设备 ID。
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 技术文档
+
+- [项目架构](docs/architecture.md)
+- [游戏流程](docs/game_flow.md)
+- [BFS 求解](docs/bfs_algorithm.md)
+- [倒水动画](docs/animation.md)
+- [开发与 Dartdoc](docs/development.md)

@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:game/models/bottle.dart';
 
-///动画瓶子类
+/// 持有动画使用的瓶子副本、棋盘位置和独立水块状态。
 ///
 ///- [bottle]瓶子类
 ///- [position]瓶子左上角坐标

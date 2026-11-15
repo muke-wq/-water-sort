@@ -1,4 +1,5 @@
 
+/// 对局页的日志和可视化开关，默认全部关闭。
 class GameDebugConfig {
   //游戏状态
   bool game;

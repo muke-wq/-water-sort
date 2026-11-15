@@ -18,7 +18,7 @@ import 'package:game/widgets/debug_point_widget.dart';
 import 'package:game/widgets/paint_stream_widget.dart';
 import 'package:game/models/step.dart' as game;
 
-//游戏界面
+/// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
   final Level level;
   const InGameInterface({super.key, required this.level});

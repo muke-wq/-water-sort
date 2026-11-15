@@ -13,6 +13,7 @@ class Level {
   bool completed;
   Level(this.id, this.bottles, {this.unlocked = false, this.completed = false});
 
+  /// 复制瓶组并保留解锁与完成标记。
   Level copy() =>
       Level(id, copyBottles(bottles), unlocked: unlocked, completed: completed);
 }

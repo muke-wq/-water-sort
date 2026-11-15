@@ -16,8 +16,9 @@ import 'package:game/models/step.dart' as game;
 /// ## 职责
 ///
 /// 1. 生成符合规则的瓶子排列。
-/// 2. 验证关卡是否具有可解性。
-/// 3. 初始化关卡数据。
+/// 2. 初始化关卡数据。
+///
+/// 生成器用于随机生成实验，正式选关流程使用固定关卡。
 
 ///随机关卡模版
 ///
@@ -142,7 +143,8 @@ class CreateLevelController {
     }
   }
 
-  ///生成关卡
+  /// 从满同色瓶和空瓶开始执行加权打乱。
+  /// 当前实现没有可解性验证步骤。
   Level createLevel() {
     bottles.clear();
     moves.clear();

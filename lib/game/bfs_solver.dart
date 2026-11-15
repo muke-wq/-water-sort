@@ -3,10 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:game/models/move.dart';
 import '../models/bottle.dart';
 
-///BFS数据
-///- [solution]：
-///- [explored]：探索状态
-///- [generated]：生成状态
+/// BFS 路径和统计。已完成与无解时，[solution] 均为空。
+///
+/// [explored] 统计出队状态，[generated] 统计去重前生成的后继。
 class BfsResult {
   final List<Move> solution;
 
@@ -21,7 +20,8 @@ class BfsResult {
   });
 }
 
-///
+/// 按操作次数逐层搜索并返回首个目标的路径。
+/// 状态在入队时去重，后继生成须保留已入队状态的内容。
 BfsResult bfs({
   required List<Bottle> start,
   required bool Function(List<Bottle>) isGoal,
@@ -93,8 +93,8 @@ BfsResult bfs({
 ///
 ///- [bottles]：瓶子组
 ///
-///输出 颜色,颜色,... | 形式字符串
-///例：1,1,1,1|2,2,2,2||
+/// 从底到顶编码每瓶颜色，再排序瓶子编码并以竖线连接。
+/// 瓶序互换后的状态共享同一个键。
 String getKey(List<Bottle> bottles) {
   final keys = bottles.map((b) {
     return b.colors.map((c) => c.index).join(',');
@@ -166,11 +166,7 @@ Iterable<List<Bottle>> getNextStates(List<Bottle> current) {
   return moves.map((move) => createNextStates(current, move));
 }
 
-///使用BFS计算结果
-///
-///返回值：
-///- 找到结果返回最短路径 List<Move>
-///- 未找到结果返回空 []
+/// 使用水排序规则求解，按最少倒水次数返回路径及统计。
 BfsResult rBFS(List<Bottle> bottles) {
   return bfs(
     start: bottles,
@@ -181,7 +177,8 @@ BfsResult rBFS(List<Bottle> bottles) {
   );
 }
 
-///
+/// 通过 Flutter 的 `compute` 异步调用 [rBFS]。
+/// 对局传入棋盘快照，并在使用结果前验证棋盘版本。
 Future<BfsResult> runBFS({required List<Bottle> bottles}) async {
   final canSolve = await compute(rBFS, bottles);
   return canSolve;

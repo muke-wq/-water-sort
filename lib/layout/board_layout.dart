@@ -31,7 +31,7 @@ class ArrangementScheme {
   }) : rowCounts = List<int>.unmodifiable(rowCounts);
 }
 
-//过程数据
+/// 根据可用空间和瓶子数量选择排列。
 class ArrangementSolver {
   //可用宽高
   final double availableWidth;
@@ -55,6 +55,7 @@ class ArrangementSolver {
     required this.verticalGap,
   });
 
+  /// 枚举列数，按缩放、宽高匹配度和行均衡度选择方案。
   ArrangementScheme solve() {
     //可用空间宽高比
     final availableRatio = availableWidth / availableHeight;
@@ -176,6 +177,7 @@ class ArrangementSolver {
   }
 }
 
+/// 计算各瓶在棋盘中的缩放尺寸和逐行居中的位置。
 class BoardLayout {
   // 可用区域
   final double width;
@@ -232,7 +234,7 @@ class BoardLayout {
     }
   }
 
-  ///返回瓶子坐标
+  /// 返回零基索引瓶子的左上角坐标，越界时抛出 [RangeError]。
   Offset getBottlePosition(int index) {
     // 检查索引
     if (index < 0 || index >= quantity) {
@@ -288,7 +290,7 @@ class BoardLayout {
     return Offset(indexX, indexY);
   }
 
-  //
+  /// 返回指定瓶子的位置和缩放后尺寸。
   BottlePlacement getBottlePlacement(int index) {
     final scheme = bestScheme;
 
@@ -301,6 +303,7 @@ class BoardLayout {
   }
 }
 
+/// 棋盘坐标中的瓶子左上角和渲染尺寸。
 class BottlePlacement {
   // 瓶子左上角
   final Offset position;

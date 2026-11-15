@@ -32,7 +32,7 @@ class WaterFlowGeometry {
 }
 
 
-///液体计算相关
+/// 将随源瓶旋转的水柱与接收瓶上方的垂直水柱对齐。
 class WaterGeometryCalculator {
   final AnimatedBottle from;
   final AnimatedBottle to;
@@ -47,7 +47,10 @@ class WaterGeometryCalculator {
     required this.bottleWaterWidth,
   });
 
-  /// 计算全部水柱几何信息
+  /// 计算两段水柱及接收瓶当前液面。
+  ///
+  /// 第一段高度使用源瓶局部坐标，第二段尺寸和位置使用棋盘坐标。
+  /// 源瓶旋转角的正弦接近零时抛出 [StateError]。
   WaterFlowGeometry calculate() {
     final targetScale = to.size.height / 120;
 
