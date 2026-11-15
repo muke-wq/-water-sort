@@ -1,9 +1,28 @@
 import 'dart:collection';
-import 'package:game/game/game_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:game/models/move.dart';
 import '../models/bottle.dart';
 
-List<Move> bfs({
+///BFS数据
+///- [solution]：
+///- [explored]：探索状态
+///- [generated]：生成状态
+class BfsResult {
+  final List<Move> solution;
+
+  // 搜索统计
+  final int explored;
+  final int generated;
+
+  const BfsResult({
+    required this.solution,
+    required this.explored,
+    required this.generated,
+  });
+}
+
+///
+BfsResult bfs({
   required List<Bottle> start,
   required bool Function(List<Bottle>) isGoal,
   required String Function(List<Bottle>) getKey,
@@ -12,8 +31,8 @@ List<Move> bfs({
 }) {
   final queue = Queue<List<Bottle>>();
   queue.add(start);
-  // int explored = 0;
-  // int generated = 0;
+  int explored = 0;
+  int generated = 0;
 
   final startKey = getKey(start);
 
@@ -30,7 +49,7 @@ List<Move> bfs({
     final current = queue.removeFirst();
     final currentKey = getKey(current);
 
-    //explored++;
+    explored++;
     // 第一次找到目标状态，就是最短路径
     if (isGoal(current)) {
       final path = <Move>[];
@@ -42,22 +61,23 @@ List<Move> bfs({
         key = parentKey[key]!;
       }
 
-      // print('探索状态：$explored');
-      // print('生成状态：$generated');
-
-      return path.reversed.toList();
+      return BfsResult(
+        solution: path.reversed.toList(),
+        explored: explored,
+        generated: generated,
+      );
     }
 
     for (final move in getPossibleMoves(current)) {
       final next = createNextStates(current, move);
       final nextKey = getKey(next);
-      //generated++;
+      generated++;
 
       if (visited.contains(nextKey)) continue;
 
       visited.add(nextKey);
 
-      // 记住这个状态的来源
+      //记住这个状态的来源
       parentKey[nextKey] = currentKey;
       parentMove[nextKey] = move;
 
@@ -66,30 +86,7 @@ List<Move> bfs({
   }
 
   // 无解
-  return [];
-}
-
-///计算 瓶子 表面相同颜色数量
-///
-///- [bottle]：瓶子
-///
-///瓶子为空时返回 0
-int countTopColor(Bottle bottle) {
-  if (bottle.colors.isEmpty) return 0;
-
-  ColorType top = bottle.colors.last;
-
-  int count = 0;
-
-  for (int i = bottle.colors.length - 1; i >= 0; i--) {
-    if (bottle.colors[i] == top) {
-      count++;
-    } else {
-      break;
-    }
-  }
-
-  return count;
+  return BfsResult(solution: [], explored: explored, generated: generated);
 }
 
 ///将瓶子组转换为字符串
@@ -123,7 +120,6 @@ bool isGoal(List<Bottle> bottles) {
 ///获取合法行动集
 ///
 ///- [bottles]：瓶子组
-///
 ///
 List<Move> getPossibleMoves(List<Bottle> bottles) {
   List<Move> canMoves = [];
@@ -175,19 +171,18 @@ Iterable<List<Bottle>> getNextStates(List<Bottle> current) {
 ///返回值：
 ///- 找到结果返回最短路径 List<Move>
 ///- 未找到结果返回空 []
-List<Move> rBFS(List<Bottle> bottles) {
-  //final sw = Stopwatch()..start();
-
-  final result = bfs(
+BfsResult rBFS(List<Bottle> bottles) {
+  return bfs(
     start: bottles,
     isGoal: isGoal,
     getPossibleMoves: getPossibleMoves,
     createNextStates: createNextStates,
     getKey: getKey,
   );
+}
 
-  //sw.stop();
-  //debugPrint('[Worker] BFS计算耗时: ${sw.elapsedMilliseconds}ms');
-
-  return result.isNotEmpty ? result : [];
+///
+Future<BfsResult> runBFS({required List<Bottle> bottles}) async {
+  final canSolve = await compute(rBFS, bottles);
+  return canSolve;
 }

@@ -25,8 +25,15 @@ lib/
  |    debug_point_widget.dart  //debug位置标识
  |    animated_bottle_widget.dart  //动画瓶子
  │
- └ pages/       //页面
-      game_page.dart        //游戏主页面
-      level_page.dart       //关卡页面
-      in_game_page.dart     //游戏内页面
+ ├ pages/       //页面
+ |    game_page.dart        //游戏主页面
+ |    level_page.dart       //关卡页面
+ |    in_game_page.dart     //游戏内页面
+ |
+ ├ layout/     //布局
+ |    board_layout.dart    //游戏区域布局
+ |
+ └ debug/     //调试
+      game_debug_config.dart   //调试项
+
 ```

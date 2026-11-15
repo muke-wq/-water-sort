@@ -1,34 +1,10 @@
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import 'package:game/game/create_level_controller.dart';
-import 'package:game/game/bfs_solver.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/models/move.dart';
 import 'package:game/models/step.dart';
 import 'package:game/game/game_status.dart';
 
-///判断瓶子 [pour] 能否向瓶子 [receive] 倒水
-///
-/// - [pour]：倒水瓶子
-/// - [receive]：接收瓶子
-bool canPourTo(Bottle pour, Bottle receive) {
-  if (pour.colors.isEmpty) {
-    //倒的瓶子是空的 不能倒
-    return false;
-  }
-
-  if (receive.colors.length == Bottle.capacity) {
-    //接的瓶子满 不能倒
-    return false;
-  }
-
-  if (receive.colors.isEmpty) {
-    //接的瓶子是空的 能倒
-    return true;
-  }
-
-  return pour.colors.last == receive.colors.last; //判断表面颜色一样 一样就能倒
-}
 
 ///动画数据
 class AnimationData {
@@ -290,39 +266,4 @@ class GameController {
     );
   }
 
-  ///输出Move
-  void printMove(Move move) {
-    final canSolve = rBFS(bottles);
-
-    if (canSolve.isNotEmpty) {
-      print("找到解,共${canSolve.length}步：");
-      for (var m in canSolve) {
-        print("${m.from + 1}倒${m.to + 1},${m.quantity}格");
-      }
-    } else {
-      print("未找到解!");
-    }
-  }
-
-  Future<List<Move>>  runBFS([bool debug = false]) async {
-    List<Move> canSolve = await compute(rBFS, bottles) ;
-    if (!debug) return canSolve;
-
-    if (canSolve.isNotEmpty) {
-      print("找到解,共${canSolve.length}步：");
-      for (var m in canSolve) {
-        print("${m.from + 1}倒${m.to + 1},${m.quantity}格");
-      }
-    } else {
-      print("未找到解!");
-    }
-    return canSolve;
-  }
-
-
-
-  // bool playSteps(Move move) {
-
-  //   return
-  // }
 }

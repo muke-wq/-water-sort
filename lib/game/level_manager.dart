@@ -48,26 +48,6 @@ class LevelManager {
     ], unlocked: false),
   ];
 
-  // static bool isCompleted(int index) {
-  //   if (index <= levels.length - 1) {
-  //     levels[index].completed = true;
-  //     return true;
-  //   }
-  //   return false;
-  // }
-
-  // static bool unlockLevels(int index) {
-  //   if (index <= levels.length - 1) {
-  //     levels[index].unlocked = true;
-  //     return true;
-  //   }
-  //   return false;
-  // }
-
-  // static void addLevel(Level level) {
-  //   levels.add(level);
-  // }
-
   ///获取下一关
   static Level? getNextLevel(int currentLevelId) {
     final nextIndex = currentLevelId;

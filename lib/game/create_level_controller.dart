@@ -4,7 +4,21 @@ import 'package:game/models/level.dart';
 import 'package:game/models/move.dart';
 import 'package:game/models/step.dart' as game;
 
-///Random level template
+/// # 关卡生成
+///
+///负责游戏关卡的创建、生成、初始化
+///
+/// ## 核心组件
+///
+///- [LevelTemplate]：随机关卡的模板
+///- [CreateLevelController]：负责关卡生成流程
+///
+/// ## 职责
+///
+/// 1. 生成符合规则的瓶子排列。
+/// 2. 验证关卡是否具有可解性。
+/// 3. 初始化关卡数据。
+
 ///随机关卡模版
 ///
 ///- [colorCount]：颜色瓶数量
@@ -140,13 +154,6 @@ class CreateLevelController {
         move.source = scoreMove(move, bottles);
       }
       shuffleLevel();
-
-      // final count = bottles.fold(
-      //   0,
-      //   (sum, bottle) => sum + bottle.colors.length,
-      // );
-
-      // print("第 ${i + 1} 次打乱：$count");
     }
 
     int mixedBottleCount = 0;

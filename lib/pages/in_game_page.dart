@@ -1,12 +1,13 @@
 import 'dart:collection';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game/animation/animated_bottle.dart';
 import 'package:game/animation/water_geometry.dart';
+import 'package:game/debug/game_debug_config.dart';
 import 'package:game/game/game_controller.dart';
 import 'package:game/game/game_status.dart';
 import 'package:game/game/bfs_solver.dart';
+import 'package:game/layout/board_layout.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/game/level_manager.dart';
 import 'package:game/models/level.dart';
@@ -34,9 +35,6 @@ class _InGameInterface extends State<InGameInterface> {
 
   Offset? movingPosition; //移动的位置
 
-  double width = 0.0;
-  double height = 0.0;
-
   ///倒水时的水柱
   Water waterColumnOne = Water(width: 0.0, height: 0.0);
 
@@ -63,7 +61,7 @@ class _InGameInterface extends State<InGameInterface> {
   int autoGeneration = 0;
 
   ///debug输出
-  bool debugOutput = false;
+  GameDebugConfig debug = GameDebugConfig(solver: true);
 
   ///胜利判断
   bool isWin = false;
@@ -92,6 +90,7 @@ class _InGameInterface extends State<InGameInterface> {
   //倒水瓶旋转中心
   Offset? debugBottleCenter;
 
+  //
   Offset? debugBottleSurface;
 
   ///初始化动画瓶子
@@ -165,6 +164,33 @@ class _InGameInterface extends State<InGameInterface> {
     waterColumnTwo.height = 0;
   }
 
+  ///关卡初始化
+  @override
+  void initState() {
+    super.initState();
+    resetAnimation();
+    level = widget.level.copy();
+    nowLevel.bottles = copyBottles(widget.level.bottles);
+    selectedBottle = null;
+    nowLevel.steps.clear();
+  }
+
+  ///销毁
+  @override
+  void dispose() {
+    if (debug.game) {
+      debugPrint('[页面销毁]');
+    }
+
+    //使任务失效
+    boardVersion++;
+    animationGeneration++;
+    autoGeneration++;
+
+    autoMoves.clear();
+    super.dispose();
+  }
+
   //判断动画版本
   bool isAnimationCurrent(int id, int version) {
     return mounted && id == animationGeneration && version == boardVersion;
@@ -188,6 +214,15 @@ class _InGameInterface extends State<InGameInterface> {
       hintFrom = null;
       hintTo = null;
     });
+
+    if (debug.game) {
+      debugPrint(
+        '[瓶子点击] '
+        'index=$index, '
+        'selected=$selectedBottle, '
+        'status=${nowLevel.status}',
+      );
+    }
 
     if (selectedBottle == null) {
       selectedBottle = index;
@@ -242,23 +277,47 @@ class _InGameInterface extends State<InGameInterface> {
         await WidgetsBinding.instance.endOfFrame;
 
         if (!isAnimationCurrent(id, version)) {
+          if (debug.async)
+            debugPrint(
+              '[动画中断] '
+              'mounted=$mounted, '
+              'id=$id/$animationGeneration, '
+              'boardVersion=$version/$boardVersion',
+            );
           return;
+        }
+
+        if (debug.game) {
+          debugPrint(
+            '[倒水操作] '
+            '$fromIndex -> $index, '
+            'quantity=${nowLevel.pourWaterQuantity(fromIndex, index)}',
+          );
         }
 
         // 播放倒水动画
         await playPourAnimation(id: id, version: version);
 
         if (!isAnimationCurrent(id, version)) {
+          if (debug.async)
+            debugPrint(
+              '[动画中断] '
+              'mounted=$mounted, '
+              'id=$id/$animationGeneration, '
+              'boardVersion=$version/$boardVersion',
+            );
           return;
         }
 
-        if (debugOutput) {
+        if (debug.animation) {
           debugState();
           debugAnimationBottle();
           debugWaterColumn();
         }
       } else {
-        print("不能倒水");
+        if (debug.game) {
+          print("不能倒水");
+        }
       }
     }
 
@@ -323,11 +382,13 @@ class _InGameInterface extends State<InGameInterface> {
 
   ///重置瓶子
   void restartGame() {
-    debugPrint(
-      '[游戏重置] '
-      'boardVersion=$boardVersion, '
-      'animationGeneration=$animationGeneration',
-    );
+    if (debug.game) {
+      debugPrint(
+        '[游戏重置] '
+        'boardVersion=$boardVersion, '
+        'animationGeneration=$animationGeneration',
+      );
+    }
 
     boardVersion++;
     autoGeneration++;
@@ -350,32 +411,6 @@ class _InGameInterface extends State<InGameInterface> {
     });
   }
 
-  ///关卡初始化
-  @override
-  void initState() {
-    super.initState();
-    resetAnimation();
-    level = widget.level.copy();
-    nowLevel.bottles = copyBottles(widget.level.bottles);
-    selectedBottle = null;
-    nowLevel.steps.clear();
-
-    //nowLevel.runBFS();
-  }
-
-  ///销毁后使任务失效
-  @override
-  void dispose() {
-    debugPrint('[页面销毁]');
-
-    boardVersion++;
-    animationGeneration++;
-    autoGeneration++;
-
-    autoMoves.clear();
-    super.dispose();
-  }
-
   ///使用BFS搜索下一步提示并显示
   Future<void> showStepTips() async {
     ///不在等待状态
@@ -387,6 +422,10 @@ class _InGameInterface extends State<InGameInterface> {
       return;
     }
 
+    if (debug.solver) {
+      debugPrint('[BFS] 开始求解');
+    }
+
     final version = boardVersion;
 
     final start = copyBottles(nowLevel.bottles);
@@ -395,21 +434,28 @@ class _InGameInterface extends State<InGameInterface> {
       isSolvingHint = true;
     });
 
-    //final sw = Stopwatch()..start();
     try {
-      final solution = await compute(rBFS, start);
+      final sw = Stopwatch()..start();
+      final result = await runBFS(bottles: start);
 
       if (!mounted ||
           nowLevel.status != GameStatus.ready ||
           version != boardVersion)
         return;
 
-      if (solution.isEmpty) {
-        print("无解");
+      if (result.solution.isEmpty) {
+        if (debug.solver) debugPrint('[BFS] 无可用解');
         return;
       }
 
-      final move = solution.first;
+      if (debug.solver) {
+        debugPrint('[BFS] 探索状态：${result.explored}');
+        debugPrint('[BFS] 生成状态：${result.generated}');
+        debugPrint('[BFS] 找到解：${result.solution.length} 步');
+        debugPrint('[BFS] 耗时: ${sw.elapsedMilliseconds}ms');
+      }
+
+      final move = result.solution.first;
 
       setState(() {
         ///清空选中
@@ -425,16 +471,350 @@ class _InGameInterface extends State<InGameInterface> {
         setState(() {
           isSolvingHint = false;
         });
-
-        //debugPrint("耗时:${sw.elapsedMilliseconds}ms");
-
-        // print("找到解,共${solution.length}步：");
-        // for (var m in solution) {
-        //   print("${m.from + 1}倒${m.to + 1},${m.quantity}格");
-        // }
       }
     }
   }
+
+  ///倒水动画
+  Future<void> playPourAnimation({
+    required int id,
+    required int version,
+  }) async {
+    /// moving 将动画瓶子移至倒水点
+    debugAnimationStage('移动');
+    setState(() {
+      from!.position = movingPosition!;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// rotate 将动画瓶子旋转至指定角度
+    debugAnimationStage('旋转');
+    setState(() {
+      nowLevel.status = GameStatus.rotate;
+      from!.angle = math.pi / 6;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    final geometry = WaterGeometryCalculator(
+      from: from!,
+      to: to!,
+      bottleWaterHeight: bottleWaterHeight,
+      bottleWaterWidth: bottleWaterWidth,
+    ).calculate();
+
+    if (debug.water) {
+      debugPrint('''
+      [水柱几何计算]
+      连接点：${geometry.jointPoint}
+      接收液面：${geometry.receiverSurface}
+
+      第一段水柱：
+      Height: ${geometry.firstStreamHeight}
+
+      第二段水柱：
+      Position: ${geometry.secondStreamPosition}
+      Width: ${geometry.secondStreamWidth}
+      Height: ${geometry.secondStreamHeight}
+      ''');
+    }
+
+    /// pouring 倒水
+    ///   flow 倒水瓶开始减少
+    setState(() {
+      nowLevel.status = GameStatus.pouring;
+      nowLevel.waterStatus = WaterStatus.flow;
+
+      from!.moveWaterHeight = 0;
+
+      waterJointPoint = geometry.jointPoint;
+      debugBottleSurface = geometry.receiverSurface;
+
+      waterColumnTwo.positioned = geometry.secondStreamPosition;
+
+      waterColumnTwo.width = geometry.secondStreamWidth;
+
+      waterColumnTwo.targetHeight = geometry.secondStreamHeight;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 5));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// pouring 倒水
+    ///   flow 第一段水柱变长
+    debugAnimationStage('第一段水柱变长');
+    setState(() {
+      waterColumnOne.height = geometry.firstStreamHeight;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// pouring 倒水
+    ///   flow 第二段水柱变长
+    debugAnimationStage('第二段水柱变长');
+    setState(() {
+      waterColumnTwo.height = waterColumnTwo.targetHeight;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// pouring 倒水
+    ///   flow 接收瓶开始增加
+    debugAnimationStage('倒水瓶接收水');
+    setState(() {
+      to!.moveWaterHeight = to!.moveWater * bottleWaterHeight;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// pouring 倒水
+    ///   done 水柱结束
+    debugAnimationStage('水柱消失');
+    setState(() {
+      nowLevel.waterStatus = WaterStatus.done;
+      waterColumnOne.width = 0;
+      waterColumnTwo.width = 0;
+    });
+
+    /// pouring 倒水
+    ///   done 水动画结束
+    // setState(() {
+    //   // 隐藏水柱
+    // });
+
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// recovery 瓶子回正
+    debugAnimationStage('瓶子回正');
+    setState(() {
+      nowLevel.status = GameStatus.recovery;
+      from!.angle = 0.0;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// returning 瓶子归位
+    debugAnimationStage('返回原位');
+    setState(() {
+      nowLevel.status = GameStatus.returning;
+      from!.position =
+          layout.getBottlePosition(nowLevel.animation.from!) - Offset(0, 15);
+    });
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!isAnimationCurrent(id, version)) {
+      if (debug.async)
+        debugPrint(
+          '[动画中断] '
+          'mounted=$mounted, '
+          'id=$id/$animationGeneration, '
+          'boardVersion=$version/$boardVersion',
+        );
+      return;
+    }
+
+    /// 真正倒水
+    int quantity = nowLevel.pouringWater(
+      nowLevel.animation.from!,
+      nowLevel.animation.to!,
+    );
+    nowLevel.steps.add(
+      game.Step(
+        nowLevel.animation.from!,
+        nowLevel.animation.to!,
+        quantity,
+        from!.moveColor,
+      ),
+    );
+
+    /// ready 回到等待状态
+    debugAnimationStage('动画完成');
+    setState(() {
+      resetAnimation();
+    });
+
+    if (!mounted) return;
+
+    ///判断胜利
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (!mounted ||
+          id != animationGeneration ||
+          version != boardVersion ||
+          nowLevel.status != GameStatus.ready ||
+          !nowLevel.isWin()) {
+        return;
+      }
+
+      //标记关卡已完成
+      LevelManager.completeLevel(level.id);
+
+      setState(() {
+        isWin = true;
+        selectedBottle = null;
+      });
+    });
+  }
+
+  ///自动播放解
+  Future<void> playAutoMoves({required int generation}) async {
+    if (isAutoPlaying) {
+      if (debug.animation) {
+        print('[自动播放] 已在播放，忽略重复启动');
+      }
+      return;
+    }
+
+    setState(() {
+      isAutoPlaying = true;
+    });
+
+    try {
+      while (mounted && generation == autoGeneration && autoMoves.isNotEmpty) {
+        final move = autoMoves.removeFirst();
+
+        if (debug.animation) {
+          print('[自动播放] 开始 ${move.from} -> ${move.to}');
+        }
+
+        selectedBottle = move.from;
+
+        await clickBottle(move.to);
+
+        //检测任务是否过期
+        if (!mounted || generation != autoGeneration) {
+          if (debug.async) {
+            debugPrint(
+              '[播放中断] '
+              'mounted=$mounted, '
+              'id=$generation/$autoGeneration, ',
+            );
+          }
+          return;
+        }
+
+        await WidgetsBinding.instance.endOfFrame;
+
+        if (!mounted || generation != autoGeneration) {
+          if (debug.async) {
+            if (debug.async) {
+              debugPrint(
+                '[播放中断] '
+                'mounted=$mounted, '
+                'id=$generation/$autoGeneration, ',
+              );
+            }
+          }
+          return;
+        }
+      }
+    } catch (e, stackTrace) {
+      debugPrint('[自动播放] 发生异常：$e');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      if (mounted && generation == autoGeneration) {
+        setState(() {
+          isAutoPlaying = false;
+        });
+      }
+
+      if (debug.animation) {
+        print('[自动播放] 播放循环结束');
+      }
+    }
+  }
+
+  /// 切换下一关
+  void switchLevels() {
+    final nextLevel = LevelManager.getNextLevel(level.id);
+
+    if (nextLevel == null) return;
+
+    level = nextLevel.copy();
+
+    restartGame();
+  }
+
+  ///DEBUG
 
   ///当前状态
   void debugState() {
@@ -496,284 +876,18 @@ class _InGameInterface extends State<InGameInterface> {
     """);
   }
 
-  ///倒水动画
-  Future<void> playPourAnimation({
-    required int id,
-    required int version,
-  }) async {
-    /// moving 将动画瓶子移至倒水点
-    setState(() {
-      from!.position = movingPosition!;
-    });
+  void debugAnimationStage(String stage) {
+    if (!debug.animation) return;
 
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// rotate 将动画瓶子旋转至指定角度
-    setState(() {
-      nowLevel.status = GameStatus.rotate;
-      from!.angle = math.pi / 6;
-      ;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    final geometry = WaterGeometryCalculator(
-      from: from!,
-      to: to!,
-      bottleWaterHeight: bottleWaterHeight,
-      bottleWaterWidth: bottleWaterWidth,
-    ).calculate();
-
-    /// pouring 倒水
-    ///   flow 倒水瓶开始减少
-    setState(() {
-      nowLevel.status = GameStatus.pouring;
-      nowLevel.waterStatus = WaterStatus.flow;
-
-      from!.moveWaterHeight = 0;
-
-      waterJointPoint = geometry.jointPoint;
-      debugBottleSurface = geometry.receiverSurface;
-
-      waterColumnTwo.positioned = geometry.secondStreamPosition;
-
-      waterColumnTwo.width = geometry.secondStreamWidth;
-
-      waterColumnTwo.targetHeight = geometry.secondStreamHeight;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 5));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// pouring 倒水
-    ///   flow 第一段水柱变长
-    setState(() {
-      waterColumnOne.height = geometry.firstStreamHeight;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 150));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// pouring 倒水
-    ///   flow 第二段水柱变长
-
-    setState(() {
-      waterColumnTwo.height = waterColumnTwo.targetHeight;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 150));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// pouring 倒水
-    ///   flow 接收瓶开始增加
-    setState(() {
-      to!.moveWaterHeight = to!.moveWater * bottleWaterHeight;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 200));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// pouring 倒水
-    ///   done 水柱结束
-    setState(() {
-      nowLevel.waterStatus = WaterStatus.done;
-      waterColumnOne.width = 0;
-      waterColumnTwo.width = 0;
-    });
-
-    /// pouring 倒水
-    ///   done 水动画结束
-    // setState(() {
-    //   // 隐藏水柱
-    // });
-
-    await Future.delayed(const Duration(milliseconds: 150));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// recovery 瓶子回正
-    setState(() {
-      nowLevel.status = GameStatus.recovery;
-      from!.angle = 0.0;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// returning 瓶子归位
-    setState(() {
-      nowLevel.status = GameStatus.returning;
-      from!.position =
-          layout.getBottlePosition(nowLevel.animation.from!) - Offset(0, 15);
-    });
-
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!isAnimationCurrent(id, version)) {
-      print(
-        '[动画中断] mounted=$mounted，'
-        '动画id=$id，当前版本=$version',
-      );
-      return;
-    }
-
-    /// 真正倒水
-    int quantity = nowLevel.pouringWater(
-      nowLevel.animation.from!,
-      nowLevel.animation.to!,
+    debugPrint(
+      '[动画阶段] $stage | '
+      'gameStatus=${nowLevel.status} | '
+      'waterStatus=${nowLevel.waterStatus}',
     );
-    nowLevel.steps.add(
-      game.Step(
-        nowLevel.animation.from!,
-        nowLevel.animation.to!,
-        quantity,
-        from!.moveColor,
-      ),
-    );
-
-    /// ready 回到等待状态
-    setState(() {
-      resetAnimation();
-    });
-
-    if (!mounted) return;
-
-    ///判断胜利
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (!mounted ||
-          id != animationGeneration ||
-          version != boardVersion ||
-          nowLevel.status != GameStatus.ready ||
-          !nowLevel.isWin()) {
-        return;
-      }
-
-      //标记关卡已完成
-      LevelManager.completeLevel(level.id);
-
-      setState(() {
-        isWin = true;
-        selectedBottle = null;
-      });
-    });
-  }
-
-  ///自动播放解
-  Future<void> playAutoMoves({required int generation}) async {
-    if (isAutoPlaying) {
-      if (debugOutput) {
-        print('[自动播放] 已在播放，忽略重复启动');
-      }
-      return;
-    }
-
-    setState(() {
-      isAutoPlaying = true;
-    });
-
-    try {
-      while (mounted && generation == autoGeneration && autoMoves.isNotEmpty) {
-        final move = autoMoves.removeFirst();
-
-        if (debugOutput) {
-          print('[自动播放] 开始 ${move.from} -> ${move.to}');
-        }
-
-        selectedBottle = move.from;
-
-        await clickBottle(move.to);
-
-        //检测任务是否过期
-        if (!mounted || generation != autoGeneration) {
-          return;
-        }
-
-        await WidgetsBinding.instance.endOfFrame;
-
-        if (!mounted || generation != autoGeneration) {
-          return;
-        }
-      }
-    } catch (e, stackTrace) {
-      debugPrint('[自动播放] 发生异常：$e');
-      debugPrintStack(stackTrace: stackTrace);
-    } finally {
-      if (mounted && generation == autoGeneration) {
-        setState(() {
-          isAutoPlaying = false;
-        });
-      }
-
-      if (debugOutput) {
-        print('[自动播放] 播放循环结束');
-      }
-    }
-  }
-
-  /// 切换下一关
-  void switchLevels() {
-    final nextLevel = LevelManager.getNextLevel(level.id);
-
-    if (nextLevel == null) return;
-
-    level = nextLevel.copy();
-
-    restartGame();
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    width = size.width;
-    height = size.height;
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
@@ -887,10 +1001,13 @@ class _InGameInterface extends State<InGameInterface> {
                                       return;
                                     }
 
-                                    if (debugOutput) {
-                                      print("第一段水柱发生变化!");
+                                    if (debug.game) {
                                       debugState();
+                                    }
+                                    if (debug.animation) {
                                       debugAnimationBottle();
+                                    }
+                                    if (debug.water) {
                                       debugWaterColumn();
                                     }
                                   },
@@ -919,10 +1036,13 @@ class _InGameInterface extends State<InGameInterface> {
                                     return;
                                   }
 
-                                  if (debugOutput) {
-                                    print("第二段水柱发生变化!");
+                                  if (debug.game) {
                                     debugState();
+                                  }
+                                  if (debug.animation) {
                                     debugAnimationBottle();
+                                  }
+                                  if (debug.water) {
                                     debugWaterColumn();
                                   }
                                 },
@@ -930,21 +1050,14 @@ class _InGameInterface extends State<InGameInterface> {
                             ),
 
                             // debug位置提示
-                            if (debugOutput) ...[
-                              if (debugBottleCenter != null)
-                                debugPoint(debugBottleCenter!, Colors.black),
-
+                            if (debug.visual) ...[
+                              //交叉点
                               if (waterJointPoint != null)
                                 debugPoint(
                                   waterJointPoint!,
                                   Colors.deepOrangeAccent,
                                 ),
-
-                              // debugPoint(
-                              //   ,
-                              //   Colors.indigoAccent,
-                              // ),
-
+                              //液面
                               if (debugBottleSurface != null)
                                 debugPoint(
                                   debugBottleSurface!,
@@ -1003,7 +1116,6 @@ class _InGameInterface extends State<InGameInterface> {
                               ? null
                               : () {
                                   showStepTips();
-                                  print("开始求解");
                                 },
                           child: const Text("提示"),
                         ),
@@ -1013,28 +1125,44 @@ class _InGameInterface extends State<InGameInterface> {
                               isAutoPlaying || isSolvingHint || isSolvingAuto
                               ? null
                               : () async {
-                                  //final sw = Stopwatch()..start();
-
                                   //记录任务启动时的状态
                                   final version = boardVersion;
                                   final task = ++autoGeneration;
                                   final sourceLevel = nowLevel;
+                                  final start = copyBottles(nowLevel.bottles);
 
                                   setState(() {
                                     isSolvingAuto = true;
                                   });
 
                                   try {
-                                    // debugPrint('[BFS测试] 开始求解');
-                                    final result = await sourceLevel.runBFS(
-                                      false,
-                                    );
-                                    // debugPrint('[BFS测试] 求解返回 mounted=$mounted');
+                                    final sw = Stopwatch()..start();
+                                    if (debug.solver) {
+                                      debugPrint('[BFS] 开始求解');
+                                    }
 
-                                    // if (!mounted) {
-                                    //   debugPrint('[BFS测试] 页面已销毁，丢弃结果');
-                                    //   return;
-                                    // }
+                                    final result = await runBFS(bottles: start);
+
+                                    if (result.solution.isEmpty) {
+                                      if (debug.solver)
+                                        debugPrint('[BFS] 无可用解');
+                                      return;
+                                    }
+
+                                    if (debug.solver) {
+                                      debugPrint(
+                                        '[BFS] 探索状态：${result.explored}',
+                                      );
+                                      debugPrint(
+                                        '[BFS] 生成状态：${result.generated}',
+                                      );
+                                      debugPrint(
+                                        '[BFS] 找到解：${result.solution.length} 步',
+                                      );
+                                      debugPrint(
+                                        '[BFS] 耗时: ${sw.elapsedMilliseconds}ms',
+                                      );
+                                    }
 
                                     if (!mounted ||
                                         version != boardVersion ||
@@ -1045,7 +1173,9 @@ class _InGameInterface extends State<InGameInterface> {
                                       return;
                                     }
 
-                                    autoMoves = Queue<Move>.from(result);
+                                    autoMoves = Queue<Move>.from(
+                                      result.solution,
+                                    );
 
                                     setState(() {
                                       isSolvingAuto = false;
@@ -1112,11 +1242,7 @@ class _InGameInterface extends State<InGameInterface> {
                           children: [
                             if (LevelManager.getNextLevel(level.id) != null)
                               ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    switchLevels();
-                                  });
-                                },
+                                onPressed: switchLevels,
                                 child: Text("下一关"),
                               ),
                             ElevatedButton(
