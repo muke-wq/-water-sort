@@ -40,11 +40,12 @@ List<Bottle> copyBottles(List<Bottle> source) {
   return source.map((bottle) => bottle.copy()).toList();
 }
 
-class OffsetConfig {
-  static const double mouthOffsetX = 6.0;
-  static const double mouthOffsetY = 8.0;
-
-  static const double streamWidthOffset = -2;
+/// 判断 [bottle] 是否为空或装满同一种颜色。
+///
+/// 对局页用返回值选择完成图标。此函数只读取瓶子。
+bool isBottleFinished(Bottle bottle) {
+  return bottle.colors.isEmpty || bottle.colors.length == Bottle.capacity &&
+      bottle.colors.every((color) => color == bottle.colors.first);
 }
 
 /// 判断瓶子 [pour] 能否向瓶子 [receive] 倒水
@@ -175,5 +176,3 @@ int pouringWater(
 
   return moveCount;
 }
-
-

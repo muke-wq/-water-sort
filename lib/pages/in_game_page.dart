@@ -10,13 +10,19 @@ import 'package:game/game/bfs_solver.dart';
 import 'package:game/layout/board_layout.dart';
 import 'package:game/models/bottle.dart';
 import 'package:game/game/level_manager.dart';
+import 'package:game/models/icon.dart';
 import 'package:game/models/level.dart';
 import 'package:game/models/move.dart';
+import 'package:game/pages/help_page.dart';
+import 'package:game/tutorial/tutorial_controller.dart';
 import 'package:game/widgets/animated_bottle_widget.dart';
 import 'package:game/widgets/bottle_widget.dart';
 import 'package:game/widgets/debug_point_widget.dart';
 import 'package:game/widgets/paint_stream_widget.dart';
 import 'package:game/models/step.dart' as game;
+
+const double bottleHeight = 120;
+const double bottleWidth = 40;
 
 /// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
@@ -61,7 +67,7 @@ class _InGameInterface extends State<InGameInterface> {
   int autoGeneration = 0;
 
   ///debug输出
-  GameDebugConfig debug = GameDebugConfig(solver: true);
+  GameDebugConfig debug = GameDebugConfig();
 
   ///胜利判断
   bool isWin = false;
@@ -86,6 +92,15 @@ class _InGameInterface extends State<InGameInterface> {
 
   // 两段水柱的连接点
   Offset? waterJointPoint;
+
+  //显示完成图标
+  bool get displayIcon => tutorial != null;
+
+  //完成图标大小
+  IconProperties icon = IconProperties(size: bottleWidth * 0.6, gap: 15);
+
+  //关卡教程
+  LevelTutorial? tutorial;
 
   //倒水瓶旋转中心
   Offset? debugBottleCenter;
@@ -173,6 +188,8 @@ class _InGameInterface extends State<InGameInterface> {
     nowLevel.bottles = copyBottles(widget.level.bottles);
     selectedBottle = null;
     nowLevel.steps.clear();
+    tutorial = tutorials[level.id];
+    //displayIcon;
   }
 
   ///销毁
@@ -189,6 +206,22 @@ class _InGameInterface extends State<InGameInterface> {
 
     autoMoves.clear();
     super.dispose();
+  }
+
+  /// 将布局项换算为缩放后的瓶体位置和尺寸。
+  ///
+  /// 显示图标时，[itemPlacement] 的上方空间包含图标与间距。
+  BottlePlacement getActualBottlePlacement(BottlePlacement itemPlacement) {
+    //获取统一缩放比例
+    final scale = itemPlacement.size.width / bottleWidth;
+
+    //图标及间距占用的高度
+    final iconHeight = displayIcon ? icon.height + icon.gap : 0.0;
+
+    return BottlePlacement(
+      position: itemPlacement.position + Offset(0, iconHeight * scale),
+      size: Size(bottleWidth * scale, bottleHeight * scale),
+    );
   }
 
   //判断动画版本
@@ -247,8 +280,8 @@ class _InGameInterface extends State<InGameInterface> {
         initializeTheAnimatedBottle(
           fromIndex,
           index,
-          layout.getBottlePlacement(fromIndex),
-          layout.getBottlePlacement(index),
+          getActualBottlePlacement(layout.getBottlePlacement(fromIndex)),
+          getActualBottlePlacement(layout.getBottlePlacement(index)),
         );
 
         final scale = to!.size.height / 120;
@@ -677,8 +710,13 @@ class _InGameInterface extends State<InGameInterface> {
     debugAnimationStage('返回原位');
     setState(() {
       nowLevel.status = GameStatus.returning;
+      // from!.position =
+      //     layout.getBottlePosition(nowLevel.animation.from!) - Offset(0, 15);
       from!.position =
-          layout.getBottlePosition(nowLevel.animation.from!) - Offset(0, 15);
+          getActualBottlePlacement(
+            layout.getBottlePlacement(nowLevel.animation.from!),
+          ).position -
+          Offset(0, 15);
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
@@ -811,6 +849,10 @@ class _InGameInterface extends State<InGameInterface> {
 
     level = nextLevel.copy();
 
+    tutorial = tutorials[level.id];
+
+    //displayIcon;
+
     restartGame();
   }
 
@@ -905,18 +947,21 @@ class _InGameInterface extends State<InGameInterface> {
                     final boardWidth = constraints.maxWidth;
                     final boardHeight = constraints.maxHeight;
 
+                    final itemHeight =
+                        bottleHeight + (displayIcon ? icon.size + icon.gap : 0);
+
                     layout = BoardLayout(
                       width: boardWidth,
                       height: boardHeight,
                       quantity: nowLevel.bottles.length,
-                      bottleWidth: 40,
-                      bottleHeight: 120,
+                      bottleWidth: bottleWidth,
+                      bottleHeight: itemHeight,
                       horizontalGap: 25,
                       verticalGap: 25,
                     );
 
                     return Container(
-                      color: Colors.grey,
+                      color: const Color.fromARGB(255, 200, 196, 163),
                       width: boardWidth,
                       height: boardHeight,
                       child: Stack(
@@ -941,18 +986,110 @@ class _InGameInterface extends State<InGameInterface> {
                                       },
 
                                 child: FittedBox(
-                                  fit: BoxFit.fill,
-                                  child: BottleWidget(
-                                    bottle: nowLevel.bottles[index],
-                                    selected:
-                                        selectedBottle == index ||
-                                        index == hintFrom ||
-                                        index == hintTo,
+                                  fit: BoxFit.contain,
+                                  child: SizedBox(
+                                    width: bottleWidth,
+                                    height: itemHeight,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (displayIcon) ...[
+                                          Image.asset(
+                                            isBottleFinished(
+                                                  nowLevel.bottles[index],
+                                                )
+                                                ? 'assets/images/tutorial/finished.png'
+                                                : 'assets/images/tutorial/unfinished.png',
+                                            width: icon.width,
+                                            height: icon.height,
+                                            fit: BoxFit.contain,
+                                            color:
+                                                nowLevel
+                                                    .bottles[index]
+                                                    .transparent
+                                                ? Colors.transparent
+                                                : null,
+                                          ),
+                                          SizedBox(height: icon.gap),
+                                        ],
+                                        SizedBox(
+                                          width: bottleWidth,
+                                          height: bottleHeight,
+                                          child: BottleWidget(
+                                            bottle: nowLevel.bottles[index],
+                                            selected:
+                                                selectedBottle == index ||
+                                                index == hintFrom ||
+                                                index == hintTo,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             );
                           }),
+
+                          if (tutorial != null)
+                            Positioned(
+                              top: 20,
+                              left: 0,
+                              right: 0,
+                              child: Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      selectedBottle == null &&
+                                              nowLevel.status ==
+                                                  GameStatus.ready
+                                          ? tutorial!.steps[0].message
+                                          : nowLevel.status == GameStatus.ready
+                                          ? tutorial!.steps[1].message
+                                          : tutorial!.steps[2].message,
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: const Color.fromARGB(
+                                          255,
+                                          0,
+                                          0,
+                                          0,
+                                        ),
+                                      ),
+                                    ),
+
+                                    SizedBox(width: 8),
+
+                                    RawMaterialButton(
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => HelpPage(),
+                                          ),
+                                        );
+                                      },
+                                      elevation: 2.0,
+                                      fillColor: Colors.white,
+                                      padding: EdgeInsets.all(
+                                        bottleWidth * 0.2,
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      shape: CircleBorder(),
+                                      child: Icon(
+                                        Icons.question_mark_outlined,
+                                        size: bottleWidth * 0.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
 
                           if (nowLevel.status != GameStatus.ready) ...[
                             ///动画接水瓶

@@ -5,24 +5,34 @@ import 'package:game/models/level.dart';
 class LevelManager {
   static List<Level> levels = [
     Level(1, [
-      Bottle([ColorType.red]),
-      Bottle([ColorType.blue, ColorType.blue, ColorType.red, ColorType.yellow]),
-      Bottle([ColorType.green, ColorType.yellow]),
-      Bottle([ColorType.yellow, ColorType.red]),
-      Bottle([ColorType.red, ColorType.red, ColorType.yellow, ColorType.green]),
-      Bottle([ColorType.red, ColorType.green, ColorType.blue, ColorType.red]),
-      Bottle([ColorType.green, ColorType.red, ColorType.blue]),
+      Bottle([ColorType.yellow, ColorType.yellow, ColorType.yellow]),
+      Bottle([ColorType.yellow]),
+      Bottle([
+        ColorType.yellow,
+        ColorType.yellow,
+        ColorType.yellow,
+        ColorType.yellow,
+      ]),
     ], unlocked: true),
     Level(2, [
-      Bottle([ColorType.red, ColorType.red, ColorType.red]),
-      Bottle([ColorType.red]),
-      Bottle([]),
-      Bottle([]),
-      Bottle([]),
-      Bottle([]),
-      Bottle([]),
-      Bottle([]),
-      Bottle([]),
+      Bottle([
+        ColorType.yellow,
+        ColorType.green,
+        ColorType.blue,
+        ColorType.yellow,
+      ]),
+      Bottle([
+        ColorType.green,
+        ColorType.blue,
+        ColorType.green,
+        ColorType.blue,
+      ]),
+      Bottle([
+        ColorType.green,
+        ColorType.blue,
+        ColorType.yellow,
+        ColorType.yellow,
+      ]),
       Bottle([]),
       Bottle([]),
     ], unlocked: false),
@@ -46,6 +56,15 @@ class LevelManager {
         ColorType.blue,
       ]),
     ], unlocked: false),
+    Level(4, [
+      Bottle([ColorType.red]),
+      Bottle([ColorType.blue, ColorType.blue, ColorType.red, ColorType.yellow]),
+      Bottle([ColorType.green, ColorType.yellow]),
+      Bottle([ColorType.yellow, ColorType.red]),
+      Bottle([ColorType.red, ColorType.red, ColorType.yellow, ColorType.green]),
+      Bottle([ColorType.red, ColorType.green, ColorType.blue, ColorType.red]),
+      Bottle([ColorType.green, ColorType.red, ColorType.blue]),
+    ], unlocked: true),
   ];
 
   /// 根据从 1 开始的连续编号返回下一关，越界时返回 `null`。

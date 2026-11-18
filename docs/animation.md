@@ -1,6 +1,10 @@
 # 倒水动画
 
-对局页在 `clickBottle` 确认操作合法后创建两个 `AnimatedBottle` 副本。待倒出的顶部水块从源瓶副本中取出，交给 `BottleBody` 的独立动画水块。原来的静态瓶暂时透明，保留原布局和索引。接收瓶的新增水块初始高度为零。
+对局页在 `clickBottle` 确认操作合法后创建两个 `AnimatedBottle` 副本。待倒出的顶部水块从源瓶副本中取出，交给 `BottleBody` 的独立动画水块。参与动画的静态瓶及其完成图标暂时透明，保留原布局和索引。接收瓶的新增水块初始高度为零。
+
+## 棋盘坐标与瓶体坐标
+
+显示完成图标时，`BoardLayout.getBottlePlacement()` 返回整个布局项的位置与尺寸，包含顶部图标和间距。`getActualBottlePlacement()` 根据布局项的宽度求出缩放比例，再将左上角向下移动缩放后的图标高度与间距，返回 40 × 120 瓶体缩放后的位置与尺寸。动画以该结果初始化源瓶与接收瓶，也用它计算源瓶归位位置。源瓶的倒水停靠点则基于目标布局项左上角加现有偏移，水柱几何读取接收瓶瓶体的位置。
 
 ## 时序与数据提交
 
@@ -10,7 +14,7 @@
 | `rotate` | 设置源瓶角度为 π/6，等待 300 ms 后计算水柱。 |
 | `pouring`、`WaterStatus.flow` | 源瓶独立水块开始降低，等 5 ms 后伸长第一段水柱，等 150 ms 后伸长第二段，再等 150 ms 后升高接收水块。 |
 | `pouring`、`WaterStatus.done` | 接收水块开始升高后等 200 ms，将两段水柱宽度设为零，再等待 150 ms。 |
-| `recovery` → `returning` | 先转回零度，再移动到原布局位置上方 15 逻辑像素，两段各等待 300 ms。 |
+| `recovery` → `returning` | 先转回零度，再移动到原瓶体位置上方 15 逻辑像素，两段各等待 300 ms。 |
 | `ready` | 提交实际倒水并记录步数，清除副本和水柱，恢复静态瓶与 `WaterStatus.ready`。 |
 
 这些数值是当前控制时序。 `AnimatedPositioned`、`AnimatedRotation` 和 `AnimatedContainer` 负责插值，页面通过固定等待推进，水柱的 `onEnd` 用于调试输出。
