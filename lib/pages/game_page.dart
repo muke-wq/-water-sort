@@ -22,7 +22,9 @@ class _MainInterface extends State<MainInterface> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 48, 46, 46),
       body: Container(
-        decoration: BoxDecoration(border: Border.all(width: width * 0.03,color: Color(0xff313846))),
+        decoration: BoxDecoration(
+          border: Border.all(width: width * 0.03, color: Color(0xff313846)),
+        ),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final boardWidth = constraints.maxWidth;
@@ -36,7 +38,7 @@ class _MainInterface extends State<MainInterface> {
                 Container(
                   width: waterWidth,
                   height: waterHeight,
-                  color:const Color(0xffEFA48B),
+                  color: const Color(0xffEFA48B),
                 ),
                 Container(
                   width: waterWidth,
@@ -56,18 +58,18 @@ class _MainInterface extends State<MainInterface> {
                 InkWell(
                   onTap: () async {
                     await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => InGameInterface(
-                            level: levelProgress,
-                            massage: "首页",
-                          ),
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => InGameInterface(
+                          level: levelProgress,
+                          massage: "首页",
                         ),
-                      );
+                      ),
+                    );
 
-                      if (!mounted) return;
+                    if (!mounted) return;
 
-                      setState(() {});
+                    setState(() {});
                   },
                   child: Container(
                     width: waterWidth,

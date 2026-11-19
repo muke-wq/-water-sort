@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:game/models/bottle.dart';
 
 ///存储固定关卡
@@ -12,6 +13,24 @@ class Level {
   bool unlocked;
   bool completed;
   Level(this.id, this.bottles, {this.unlocked = false, this.completed = false});
+
+  ///从json解析关卡
+  factory Level.fromJson(Map<String, dynamic> json) {
+      return Level(
+        json['id'] as int,
+        (json['bottles'] as List)
+            .map((bottle) => Bottle.fromJson(bottle as List))
+            .toList(),
+      );
+  }
+
+  ///将关卡信息解析为Json格式
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'bottles': bottles.map((bottle) => bottle.toJson()).toList(),
+    };
+  }
 
   /// 复制瓶组并保留解锁与完成标记。
   Level copy() =>

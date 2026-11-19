@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 const double bottleWaterWidth = 40;
@@ -21,12 +22,43 @@ Color typeToColor(ColorType color) {
   }
 }
 
+ColorType charToColorType(String str) {
+  switch (str) {
+    case 'r':
+      return ColorType.red;
+    case 'b':
+      return ColorType.blue;
+    case 'g':
+      return ColorType.green;
+    case 'y':
+      return ColorType.yellow;
+    case 'p':
+      return ColorType.purple;
+  }
+
+  throw ArgumentError("非法的字符输入");
+}
+
 /// 容量为四格的瓶子，颜色按瓶底到瓶顶排列。
 class Bottle {
   static const capacity = 4;
   List<ColorType> colors;
   bool transparent = false;
   Bottle(this.colors);
+
+  ///从json解析瓶子
+  factory Bottle.fromJson(List<dynamic> json) {
+      return Bottle(
+        json
+            .map<ColorType>((color) => charToColorType(color as String))
+            .toList(),
+      );
+  }
+
+  ///将瓶子信息转换为json格式
+  List<String> toJson() {
+    return colors.map((color) => color.name).toList();
+  }
 
   /// 复制颜色列表，副本采用默认可见状态。
   Bottle copy() {
@@ -44,8 +76,9 @@ List<Bottle> copyBottles(List<Bottle> source) {
 ///
 /// 对局页用返回值选择完成图标。此函数只读取瓶子。
 bool isBottleFinished(Bottle bottle) {
-  return bottle.colors.isEmpty || bottle.colors.length == Bottle.capacity &&
-      bottle.colors.every((color) => color == bottle.colors.first);
+  return bottle.colors.isEmpty ||
+      bottle.colors.length == Bottle.capacity &&
+          bottle.colors.every((color) => color == bottle.colors.first);
 }
 
 /// 判断瓶子 [pour] 能否向瓶子 [receive] 倒水
