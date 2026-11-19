@@ -27,7 +27,12 @@ const double bottleWidth = 40;
 /// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
   final Level level;
-  const InGameInterface({super.key, required this.level});
+  final String massage;
+  const InGameInterface({
+    super.key,
+    required this.level,
+    required this.massage,
+  });
 
   @override
   State<InGameInterface> createState() => _InGameInterface();
@@ -933,8 +938,15 @@ class _InGameInterface extends State<InGameInterface> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        backgroundColor: Colors.pinkAccent,
-        title: Text("关卡${level.id}"),
+        backgroundColor: const Color(0xffA3DCCD),
+        title: Text(
+          "关卡${level.id}",
+          style: TextStyle(
+            fontSize: 20,
+            letterSpacing: 3,
+            color: const Color(0xff313846),
+          ),
+        ),
       ),
       body: Stack(
         children: [
@@ -961,7 +973,7 @@ class _InGameInterface extends State<InGameInterface> {
                     );
 
                     return Container(
-                      color: const Color.fromARGB(255, 200, 196, 163),
+                      color: const Color(0xffF2D9B3),
                       width: boardWidth,
                       height: boardHeight,
                       child: Stack(
@@ -1051,12 +1063,7 @@ class _InGameInterface extends State<InGameInterface> {
                                           : tutorial!.steps[2].message,
                                       style: TextStyle(
                                         fontSize: 18,
-                                        color: const Color.fromARGB(
-                                          255,
-                                          0,
-                                          0,
-                                          0,
-                                        ),
+                                        color: const Color(0xff313846),
                                       ),
                                     ),
 
@@ -1211,7 +1218,7 @@ class _InGameInterface extends State<InGameInterface> {
 
               Container(
                 width: double.infinity,
-                color: Colors.pinkAccent,
+                color: const Color(0xffA3DCCD),
                 child: SafeArea(
                   top: false,
                   child: LayoutBuilder(
@@ -1232,7 +1239,14 @@ class _InGameInterface extends State<InGameInterface> {
                       final buttons = <Widget>[
                         ElevatedButton(
                           onPressed: restartGame,
-                          child: const Text("重置"),
+                          child: const Text(
+                            "重置",
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 3,
+                              color: Color(0xff313846),
+                            ),
+                          ),
                         ),
 
                         ElevatedButton(
@@ -1244,7 +1258,14 @@ class _InGameInterface extends State<InGameInterface> {
                                   if (cancel()) print("撤销成功");
                                 }
                               : null,
-                          child: const Text("撤销"),
+                          child: const Text(
+                            "撤销",
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 3,
+                              color: Color(0xff313846),
+                            ),
+                          ),
                         ),
 
                         ElevatedButton(
@@ -1254,7 +1275,14 @@ class _InGameInterface extends State<InGameInterface> {
                               : () {
                                   showStepTips();
                                 },
-                          child: const Text("提示"),
+                          child: const Text(
+                            "提示",
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 3,
+                              color: Color(0xff313846),
+                            ),
+                          ),
                         ),
 
                         ElevatedButton(
@@ -1281,8 +1309,9 @@ class _InGameInterface extends State<InGameInterface> {
                                     final result = await runBFS(bottles: start);
 
                                     if (result.solution.isEmpty) {
-                                      if (debug.solver)
+                                      if (debug.solver) {
                                         debugPrint('[BFS] 无可用解');
+                                      }
                                       return;
                                     }
 
@@ -1333,7 +1362,14 @@ class _InGameInterface extends State<InGameInterface> {
                                   }
                                 },
 
-                          child: const Text("播放"),
+                          child: const Text(
+                            "播放",
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 3,
+                              color: Color(0xff313846),
+                            ),
+                          ),
                         ),
                       ];
 
@@ -1363,8 +1399,8 @@ class _InGameInterface extends State<InGameInterface> {
                 color: Colors.black54,
                 child: Center(
                   child: Container(
-                    width: 250,
-                    height: 180,
+                    width: 300,
+                    height: 230,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -1373,20 +1409,43 @@ class _InGameInterface extends State<InGameInterface> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Text("恭喜通关,用了${nowLevel.usedSteps()}步"),
+                        Text(
+                          "恭喜通关\n用了${nowLevel.usedSteps()}步",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            letterSpacing: 1,
+                            wordSpacing: 1,
+                            color: const Color(0xff313846),
+                          ),
+                        ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             if (LevelManager.getNextLevel(level.id) != null)
                               ElevatedButton(
                                 onPressed: switchLevels,
-                                child: Text("下一关"),
+                                child: Text(
+                                  "下一关",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    letterSpacing: 3,
+                                    color: const Color(0xff313846),
+                                  ),
+                                ),
                               ),
                             ElevatedButton(
                               onPressed: () {
                                 Navigator.pop(context);
                               },
-                              child: Text("返回选关"),
+                              child: Text(
+                                "返回${widget.massage}",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  letterSpacing: 3,
+                                  color: const Color(0xff313846),
+                                ),
+                              ),
                             ),
                           ],
                         ),

@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:game/game/level_manager.dart';
+import 'package:game/models/level.dart';
+import 'package:game/pages/in_game_page.dart';
 import 'package:game/pages/level_page.dart';
 
 //主界面
-class MainInterface extends StatelessWidget {
+class MainInterface extends StatefulWidget {
   const MainInterface({super.key});
+  @override
+  State<MainInterface> createState() => _MainInterface();
+}
+
+class _MainInterface extends State<MainInterface> {
+  Level get levelProgress => LevelManager.getLatestUnlockedLevel();
 
   @override
   Widget build(BuildContext context) {
@@ -12,34 +21,95 @@ class MainInterface extends StatelessWidget {
     double height = size.height;
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 48, 46, 46),
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          //SizedBox(width: width, height: height * 0.25),
-          Container(
-            color: const Color.fromARGB(159, 174, 247, 143),
-            width: width,
-            height: height * 0.4,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [Text("排"), Text("序"), Text("游"), Text("戏")],
-            ),
-          ),
-          ElevatedButton(
-            style: ButtonStyle(),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) {
-                    return LevelInterface();
-                  },
+      body: Container(
+        decoration: BoxDecoration(border: Border.all(width: width * 0.03,color: Color(0xff313846))),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final boardWidth = constraints.maxWidth;
+            final boardHeight = constraints.maxHeight;
+
+            final waterWidth = boardWidth;
+            final waterHeight = boardHeight / 4;
+
+            return Column(
+              children: [
+                Container(
+                  width: waterWidth,
+                  height: waterHeight,
+                  color:const Color(0xffEFA48B),
                 ),
-              );
-            },
-            child: Text("开始游戏"),
-          ),
-        ],
+                Container(
+                  width: waterWidth,
+                  height: waterHeight,
+                  color: const Color(0xffF2D9B3),
+                  child: Center(
+                    child: Text(
+                      '排序游戏',
+                      style: TextStyle(
+                        fontSize: 28,
+                        letterSpacing: 12,
+                        color: const Color(0xff313846),
+                      ),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () async {
+                    await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => InGameInterface(
+                            level: levelProgress,
+                            massage: "首页",
+                          ),
+                        ),
+                      );
+
+                      if (!mounted) return;
+
+                      setState(() {});
+                  },
+                  child: Container(
+                    width: waterWidth,
+                    height: waterHeight,
+                    color: const Color(0xffA3DCCD),
+                    child: Center(
+                      child: Text(
+                        "开始游戏\n第${levelProgress.id}关 ",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 18, letterSpacing: 8),
+                      ),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) {
+                          return LevelInterface();
+                        },
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: waterWidth,
+                    height: waterHeight,
+                    color: const Color(0xffC6D8AF),
+                    child: Center(
+                      child: Text(
+                        "关卡列表 ",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 18, letterSpacing: 8),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

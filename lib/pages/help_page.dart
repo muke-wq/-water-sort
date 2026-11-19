@@ -9,13 +9,30 @@ class HelpPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('游戏帮助'),
-        backgroundColor: Colors.pinkAccent,
+        centerTitle: true,
+        title: const Text(
+          '游戏帮助',
+          style: TextStyle(
+            fontSize: 20,
+            letterSpacing: 3,
+            color: Color(0xff313846),
+          ),
+        ),
+        backgroundColor: const Color(0xffEFA48B),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Center(child: Text('倒水操作演示:', style: TextStyle(fontSize: 18))),
+          const Center(
+            child: Text(
+              '倒水操作演示:',
+              style: TextStyle(
+                fontSize: 15,
+                letterSpacing: 1,
+                color: Color(0xff313846),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           const TutorialVideo(),
         ],

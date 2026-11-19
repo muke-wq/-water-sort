@@ -27,47 +27,59 @@ class _LevelInterface extends State<LevelInterface> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        backgroundColor: Colors.deepOrangeAccent,
-        title: Text("关卡选择"),
+        backgroundColor: const Color(0xffC6D8AF),
+        title: Text(
+          "关卡选择",
+          style: TextStyle(
+            fontSize: 20,
+            letterSpacing: 3,
+            color: const Color(0xff313846),
+          ),
+        ),
       ),
       body: Column(
         children: [
           Expanded(
-            child: GridView.builder(
-              padding: EdgeInsets.all(10),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 20,
-                mainAxisSpacing: 20,
-              ),
+            child: Container(
+              color: const Color(0xffF2D9B3),
+              child: GridView.builder(
+                padding: EdgeInsets.all(10),
 
-              itemCount: LevelManager.levels.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: 20,
+                  mainAxisSpacing: 20,
+                ),
 
-              itemBuilder: (context, index) {
-                return ElevatedButton(
-                  onPressed: LevelManager.levels[index].unlocked
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => InGameInterface(
-                                level: LevelManager.levels[index],
+                itemCount: LevelManager.levels.length,
+
+                itemBuilder: (context, index) {
+                  return ElevatedButton(
+                    onPressed: LevelManager.levels[index].unlocked
+                        ? () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => InGameInterface(
+                                  level: LevelManager.levels[index],
+                                  massage: "选关",
+                                ),
                               ),
-                            ),
-                          ).then((_) {
-                            setState(() {});
-                          });
-                        }
-                      : null,
-                  child: //index + 1 == LevelManager.levels.length
-                      //? Text("+"):
-                      Text(
+                            ).then((_) {
+                              setState(() {});
+                            });
+                          }
+                        : null,
+                    child: //index + 1 == LevelManager.levels.length
+                        //? Text("+"):
                         LevelManager.levels[index].unlocked
-                            ? "${index + 1}"
-                            : "🔒",
-                      ),
-                );
-              },
+                        ? LevelManager.levels[index].completed
+                              ? Icon(Icons.celebration_sharp,color: const Color(0xff313846),)
+                              : Text("${index + 1}")
+                        : Icon(Icons.lock,color: const Color(0xff313846),),
+                  );
+                },
+              ),
             ),
           ),
         ],
