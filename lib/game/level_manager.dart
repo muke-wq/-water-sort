@@ -121,7 +121,7 @@ class LevelManager {
       final List<dynamic> jsonData = jsonDecode(jsonString);
 
       return jsonData.map((item) => Level.fromJson(item)).toList();
-      ;
+     
     } catch (e, stackTrace) {
       debugPrint("关卡加载或解析失败：$e");
       debugPrintStack(stackTrace: stackTrace);

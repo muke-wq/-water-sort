@@ -195,8 +195,8 @@ class BoardLayout {
 
   //选定的排列
   late final ArrangementScheme bestScheme = ArrangementSolver(
-    availableWidth: width - bottleWidth,
-    availableHeight: height - bottleHeight,
+    availableWidth: width - bottleWidth /2,
+    availableHeight: height - bottleHeight /2,
     quantity: quantity,
     bottleWidth: bottleWidth,
     bottleHeight: bottleHeight,

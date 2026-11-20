@@ -17,12 +17,34 @@ import 'package:game/pages/help_page.dart';
 import 'package:game/tutorial/tutorial_controller.dart';
 import 'package:game/widgets/animated_bottle_widget.dart';
 import 'package:game/widgets/bottle_widget.dart';
-import 'package:game/widgets/debug_point_widget.dart';
+import 'package:game/widgets/debug_widget.dart';
 import 'package:game/widgets/paint_stream_widget.dart';
 import 'package:game/models/step.dart' as game;
 
 const double bottleHeight = 120;
 const double bottleWidth = 40;
+
+///倒水方向
+enum PourSide { left, right }
+
+///选择倒水侧
+PourSide selectPourSide({
+  required double fromMouthX,
+  required double toLeftMouthX,
+  required double toRightMouthX,
+  required double leftSpace,
+  required double rightSpace,
+}) {
+  final leftDistance = (fromMouthX - toLeftMouthX).abs();
+  final rightDistance = (fromMouthX - toRightMouthX).abs();
+
+  // 距离基本相同时，选择空间更大的一侧
+  if ((leftDistance - rightDistance).abs() < 0.5) {
+    return leftSpace >= rightSpace ? PourSide.left : PourSide.right;
+  }
+
+  return leftDistance < rightDistance ? PourSide.left : PourSide.right;
+}
 
 /// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
@@ -92,6 +114,9 @@ class _InGameInterface extends State<InGameInterface> {
   ///是否在计算提示
   bool isSolvingAuto = false;
 
+  ///
+  PourSide side = PourSide.left;
+
   ///布局信息
   late BoardLayout layout;
 
@@ -104,6 +129,12 @@ class _InGameInterface extends State<InGameInterface> {
   //完成图标大小
   IconProperties icon = IconProperties(size: bottleWidth * 0.6, gap: 15);
 
+  //临时存储可用游戏空间
+  double? boardWidths;
+
+  //保存水柱收缩时的固定边缘，避免定位随宽度变化而跳动。
+  double? secondRight;
+
   //关卡教程
   LevelTutorial? tutorial;
 
@@ -112,6 +143,10 @@ class _InGameInterface extends State<InGameInterface> {
 
   //
   Offset? debugBottleSurface;
+
+  Map<String, Offset> debugSidePosition = {};
+
+  Map<String, Size> debugSide = {};
 
   ///初始化动画瓶子
   ///
@@ -164,10 +199,9 @@ class _InGameInterface extends State<InGameInterface> {
   void initializeWaterStreams() {
     final scale = to!.size.height / 120;
 
-    waterColumnOne.positioned = Offset(
-      4,
-      from!.moveBottomIndex * bottleWaterHeight + 4,
-    );
+    waterColumnOne.positioned = side == PourSide.left
+        ? Offset(4, from!.moveBottomIndex * bottleWaterHeight + 4)
+        : Offset(4, from!.moveBottomIndex * bottleWaterHeight + 4);
 
     /// offset(+4 , -40)
     waterColumnTwo.positioned = Offset(
@@ -194,7 +228,6 @@ class _InGameInterface extends State<InGameInterface> {
     selectedBottle = null;
     nowLevel.steps.clear();
     tutorial = tutorials[level.id];
-    //displayIcon;
   }
 
   ///销毁
@@ -269,7 +302,6 @@ class _InGameInterface extends State<InGameInterface> {
     } else {
       //保存来源索引
       final fromIndex = selectedBottle!;
-
       if (nowLevel.canPourToIndex(fromIndex, index)) {
         boardVersion++;
 
@@ -278,6 +310,42 @@ class _InGameInterface extends State<InGameInterface> {
         final version = boardVersion;
 
         nowLevel.status = GameStatus.moving;
+
+        final fromPosition = getActualBottlePlacement(
+          layout.getBottlePlacement(fromIndex),
+        );
+        final fromMouthX =
+            fromPosition.position.dx + fromPosition.size.width / 2;
+
+        final toPosition = getActualBottlePlacement(
+          layout.getBottlePlacement(index),
+        );
+        final toLeftMouthX = toPosition.position.dx;
+        final toRightMouthX = toPosition.position.dx + toPosition.size.width;
+
+        final leftSpace = toPosition.position.dx;
+        final rightSpace =
+            layout.width - toPosition.position.dx - toPosition.size.width;
+        side = selectPourSide(
+          fromMouthX: fromMouthX,
+          toLeftMouthX: toLeftMouthX,
+          toRightMouthX: toRightMouthX,
+          leftSpace: leftSpace,
+          rightSpace: rightSpace,
+        );
+
+        if (debug.visual) {
+          debugSidePosition = {
+            'fromMouthOffset': Offset(fromMouthX, fromPosition.position.dy),
+            'toLeftMouthOffset': Offset(toLeftMouthX, toPosition.position.dy),
+            'toRightMouthOffset': Offset(toRightMouthX, toPosition.position.dy),
+          };
+
+          debugSide = {
+            'leftSpace': Size(leftSpace, 5),
+            'rightSpace': Size(rightSpace, 5),
+          };
+        }
 
         nowLevel.animation.from = fromIndex;
         nowLevel.animation.to = index;
@@ -303,7 +371,9 @@ class _InGameInterface extends State<InGameInterface> {
         final target = layout.getBottlePosition(index);
 
         movingPosition = Offset(
-          target.dx - (bottleWaterWidth * 1.5 * scale),
+          side == PourSide.left
+              ? target.dx - (bottleWaterWidth * 1.5 * scale)
+              : target.dx + (bottleWaterWidth * 1.5 * scale),
           target.dy - (80 * scale),
         );
 
@@ -540,7 +610,9 @@ class _InGameInterface extends State<InGameInterface> {
     debugAnimationStage('旋转');
     setState(() {
       nowLevel.status = GameStatus.rotate;
-      from!.angle = math.pi / 6;
+      side == PourSide.left
+          ? from!.angle = math.pi / 6
+          : from!.angle = -math.pi / 6;
     });
 
     await Future.delayed(const Duration(milliseconds: 300));
@@ -560,6 +632,7 @@ class _InGameInterface extends State<InGameInterface> {
       to: to!,
       bottleWaterHeight: bottleWaterHeight,
       bottleWaterWidth: bottleWaterWidth,
+      side: side,
     ).calculate();
 
     if (debug.water) {
@@ -592,6 +665,10 @@ class _InGameInterface extends State<InGameInterface> {
       waterColumnTwo.positioned = geometry.secondStreamPosition;
 
       waterColumnTwo.width = geometry.secondStreamWidth;
+
+      // 在水柱开始收缩之前计算一次
+      secondRight =
+          boardWidths! - (waterColumnTwo.positioned.dx + waterColumnTwo.width);
 
       waterColumnTwo.targetHeight = geometry.secondStreamHeight;
     });
@@ -962,6 +1039,8 @@ class _InGameInterface extends State<InGameInterface> {
                     final itemHeight =
                         bottleHeight + (displayIcon ? icon.size + icon.gap : 0);
 
+                    boardWidths = boardWidth;
+
                     layout = BoardLayout(
                       width: boardWidth,
                       height: boardHeight,
@@ -1126,7 +1205,12 @@ class _InGameInterface extends State<InGameInterface> {
                               movingWater: from!.moveWater,
                               movingWaterHeight: from!.moveWaterHeight,
                               mouthStream: Positioned(
-                                right: waterColumnOne.positioned.dx,
+                                right: side == PourSide.left
+                                    ? waterColumnOne.positioned.dx
+                                    : null,
+                                left: side == PourSide.right
+                                    ? waterColumnOne.positioned.dx
+                                    : null,
                                 bottom: waterColumnOne.positioned.dy,
                                 child: AnimatedContainer(
                                   decoration: BoxDecoration(
@@ -1159,10 +1243,14 @@ class _InGameInterface extends State<InGameInterface> {
                               ),
                             ),
 
-                            ///Colors.green
                             ///水柱
                             Positioned(
-                              left: waterColumnTwo.positioned.dx,
+                              left: side == PourSide.left
+                                  ? waterColumnTwo.positioned.dx
+                                  : null,
+                              right: side == PourSide.right
+                                  ? secondRight
+                                  : null,
                               top: waterColumnTwo.positioned.dy,
                               child: AnimatedContainer(
                                 decoration: BoxDecoration(
@@ -1206,6 +1294,46 @@ class _InGameInterface extends State<InGameInterface> {
                                 debugPoint(
                                   debugBottleSurface!,
                                   Colors.blueAccent,
+                                ),
+                              // 'fromMouthOffset': Offset(fromMouthX,fromPosition.position.dy),
+                              // 'toLeftMouthOffset': Offset(toLeftMouthX,toPosition.position.dy),
+                              // 'toRightMouthOffset': Offset(toRightMouthX,toPosition.position.dy),
+                              if (debugSidePosition['fromMouthOffset'] != null)
+                                debugPoint(
+                                  debugSidePosition['fromMouthOffset']!,
+                                  Colors.deepPurple,
+                                ),
+                              if (debugSidePosition['toLeftMouthOffset'] !=
+                                  null)
+                                debugPoint(
+                                  debugSidePosition['toLeftMouthOffset']!,
+                                  Colors.brown,
+                                ),
+                              if (debugSidePosition['toRightMouthOffset'] !=
+                                  null)
+                                debugPoint(
+                                  debugSidePosition['toRightMouthOffset']!,
+                                  Colors.cyan,
+                                ),
+
+                              debugPoint(
+                                waterColumnTwo.positioned,
+                                Colors.black87,
+                              ),
+                              // 'leftSpace': Size(leftSpace, 5),
+                              // 'rightSpace': Size(rightSpace, 5),
+                              if (debugSide['leftSpace'] != null)
+                                debugContainer(
+                                  Offset(0, 30),
+                                  debugSide['leftSpace']!,
+                                  Colors.cyan,
+                                ),
+                              if (debugSide['rightSpace'] != null)
+                                debugContainer(
+                                  Offset(0, 0),
+                                  debugSide['rightSpace']!,
+                                  Colors.cyan,
+                                  false,
                                 ),
                             ],
                           ],

@@ -1,7 +1,48 @@
 //关卡选择页面
+
 import 'package:flutter/material.dart';
 import 'package:game/game/level_manager.dart';
+import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
+
+///关卡按钮
+class LevelButton extends StatelessWidget {
+  final Level level;
+  final int index;
+  final VoidCallback? onTap;
+
+  const LevelButton({
+    required this.level,
+    required this.index,
+    this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: const Color.fromARGB(255, 227, 235, 217),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: level.unlocked
+              ? level.completed
+                    ? const Icon(
+                        Icons.celebration_sharp,
+                        color: Color(0xff313846),
+                      )
+                    : Text("${index + 1}")
+              : const Icon(Icons.lock, color: Color(0xff313846)),
+        ),
+      ),
+    );
+  }
+}
 
 class LevelInterface extends StatefulWidget {
   const LevelInterface({super.key});
@@ -11,29 +52,25 @@ class LevelInterface extends StatefulWidget {
 }
 
 class _LevelInterface extends State<LevelInterface> {
+  late final int itemCount;
   @override
   void initState() {
-    // CreateLevelController level = CreateLevelController(LevelManager.levels.length + 1, LevelTemplate(6, 1, 50));
-    // LevelManager.levels.add(level.createLevel());
-    // LevelManager.levels.last.unlocked = true;
     super.initState();
+    itemCount = LevelManager.levels.length;
   }
 
   @override
   Widget build(BuildContext context) {
-    //final size = MediaQuery.of(context).size;
-    //double width = size.width;
-    //double height = size.height;
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         backgroundColor: const Color(0xffC6D8AF),
         title: Text(
           "关卡选择",
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 20,
             letterSpacing: 3,
-            color: const Color(0xff313846),
+            color: Color(0xff313846),
           ),
         ),
       ),
@@ -43,40 +80,37 @@ class _LevelInterface extends State<LevelInterface> {
             child: Container(
               color: const Color(0xffF2D9B3),
               child: GridView.builder(
-                padding: EdgeInsets.all(10),
+                padding: const EdgeInsets.all(10),
 
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 4,
                   crossAxisSpacing: 20,
                   mainAxisSpacing: 20,
                 ),
 
-                itemCount: LevelManager.levels.length,
+                itemCount: itemCount,
 
                 itemBuilder: (context, index) {
-                  return ElevatedButton(
-                    onPressed: LevelManager.levels[index].unlocked
-                        ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => InGameInterface(
-                                  level: LevelManager.levels[index],
-                                  massage: "选关",
-                                ),
-                              ),
-                            ).then((_) {
-                              setState(() {});
-                            });
-                          }
-                        : null,
-                    child: //index + 1 == LevelManager.levels.length
-                        //? Text("+"):
-                        LevelManager.levels[index].unlocked
-                        ? LevelManager.levels[index].completed
-                              ? Icon(Icons.celebration_sharp,color: const Color(0xff313846),)
-                              : Text("${index + 1}")
-                        : Icon(Icons.lock,color: const Color(0xff313846),),
+                  return LevelButton(
+                    level: LevelManager.levels[index],
+                    index: index,
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) {
+                            return InGameInterface(
+                              level: LevelManager.levels[index],
+                              massage: '选关',
+                            );
+                          },
+                        ),
+                      );
+
+                      if (!mounted) return;
+
+                      setState(() {});
+                    },
                   );
                 },
               ),
