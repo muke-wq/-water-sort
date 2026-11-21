@@ -21,6 +21,9 @@ Color typeToColor(ColorType color) {
   }
 }
 
+/// 将关卡颜色编码 `r`、`b`、`g`、`y`、`p` 转换为 [ColorType]。
+///
+/// 其他输入会抛出 [ArgumentError]。
 ColorType charToColorType(String str) {
   switch (str) {
     case 'r':
@@ -45,7 +48,7 @@ class Bottle {
   bool transparent = false;
   Bottle(this.colors);
 
-  ///从json解析瓶子
+  /// 按瓶底到瓶顶的顺序，从单字符颜色编码解析瓶子。
   factory Bottle.fromJson(List<dynamic> json) {
       return Bottle(
         json
@@ -54,7 +57,9 @@ class Bottle {
       );
   }
 
-  ///将瓶子信息转换为json格式
+  /// 按瓶底到瓶顶的顺序返回完整颜色枚举名。
+  ///
+  /// 重新用作关卡输入时须转换为 [Bottle.fromJson] 接受的单字符编码。
   List<String> toJson() {
     return colors.map((color) => color.name).toList();
   }

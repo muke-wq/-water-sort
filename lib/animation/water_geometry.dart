@@ -40,6 +40,7 @@ class WaterGeometryCalculator {
   final double bottleWaterHeight;
   final double bottleWaterWidth;
 
+  /// 源瓶所在侧，用于镜像计算两段水柱的接合位置。
   final PourSide side;
 
   const WaterGeometryCalculator({

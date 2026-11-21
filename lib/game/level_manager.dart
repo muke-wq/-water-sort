@@ -5,16 +5,17 @@ import 'package:flutter/widgets.dart';
 import 'package:game/models/level.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 保存固定关卡和应用运行期间的完成、解锁标记。
+/// 从应用资源加载固定关卡，并使用本地偏好设置保存完成和解锁进度。
 class LevelManager {
+  /// 按资源顺序排列的关卡，由 [initialize] 填充。
   static List<Level> levels = [];
 
-  ///将所有关卡数据转换为json格式
+  /// 返回当前关卡定义的 JSON 结构。
   static List<dynamic> levelsToJson() {
     return levels.map((level) => level.toJson()).toList();
   }
 
-  ///将所有关卡进度转换为json格式
+  /// 返回当前解锁和通关的关卡 ID 列表，供 [saveProgress] 序列化。
   static Map<String, dynamic> progressToJson() {
     return {
       'unlockedLevelIds': levels
@@ -28,7 +29,9 @@ class LevelManager {
     };
   }
 
-  ///导出所有关卡
+  /// 将关卡定义导出到本地偏好设置的 `levels` 键。
+  ///
+  /// 应用启动时，[loadLevels] 仍读取打包的关卡资源。
   static Future<void> saveLevels() async {
     try {
       final pref = await SharedPreferences.getInstance();
@@ -41,7 +44,9 @@ class LevelManager {
     }
   }
 
-  ///保存关卡进度
+  /// 将当前解锁和通关进度写入 `game_progress`。
+  ///
+  /// 捕获到的存档异常记录到调试日志。
   static Future<void> saveProgress() async {
     try {
       final pref = await SharedPreferences.getInstance();
@@ -56,7 +61,9 @@ class LevelManager {
     }
   }
 
-  /// 读取关卡进度
+  /// 从 `game_progress` 恢复当前关卡的解锁和通关标记。
+  ///
+  /// 首次读取时解锁首关并保存初始进度。
   static Future<void> loadProgress() async {
     final pref = await SharedPreferences.getInstance();
 
@@ -113,7 +120,9 @@ class LevelManager {
     }
   }
 
-  ///从levels.json加载关卡
+  /// 返回从 `assets/data/levels.json` 解码的关卡列表。
+  ///
+  /// 读取或解析失败时记录并重新抛出异常。
   static Future<List<Level>> loadLevels() async {
     try {
       final jsonString = await rootBundle.loadString('assets/data/levels.json');
@@ -129,7 +138,7 @@ class LevelManager {
     }
   }
 
-  ///初始化关卡
+  /// 替换 [levels] 为打包资源中的列表，再恢复本地进度。
   static Future<void> initialize() async {
     try {
       LevelManager.levels = await loadLevels();
@@ -152,7 +161,9 @@ class LevelManager {
     return levels[nextIndex];
   }
 
-  ///完成当前关卡
+  /// 标记当前关卡通关、解锁下一关并保存进度。
+  ///
+  /// [currentLevelId] 超出从 1 开始的关卡编号范围时直接返回。
   static Future<void> completeLevel(int currentLevelId) async {
     final currentIndex = currentLevelId - 1;
 
@@ -171,9 +182,9 @@ class LevelManager {
     await saveProgress();
   }
 
-  ///获取关卡进度
+  /// 返回 [levels] 中最后一个已解锁的关卡。
   ///
-  ///返回最后一个解锁的关卡
+  /// 若均未解锁则返回首关。调用前须加载非空关卡列表。
   static Level getLatestUnlockedLevel() {
     return levels.lastWhere(
       (level) => level.unlocked == true,

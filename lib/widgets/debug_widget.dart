@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// 返回以 [position] 为圆心的调试定位点。
 Widget debugPoint(Offset position, Color color) {
   return Positioned(
     left: position.dx - 4,
@@ -12,8 +13,9 @@ Widget debugPoint(Offset position, Color color) {
   );
 }
 
-///调试色块
-///- [side]：为真时使用左上角位置，为假时使用右下角位置。默认为真
+/// 返回指定尺寸和颜色的调试色块。
+///
+/// [side] 为真时从左上边距定位，否则从右下边距定位。
 Widget debugContainer(
   Offset position,
   Size size,

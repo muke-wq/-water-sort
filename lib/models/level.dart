@@ -13,7 +13,7 @@ class Level {
   bool completed;
   Level(this.id, this.bottles, {this.unlocked = false, this.completed = false});
 
-  ///从json解析关卡
+  /// 从 `id` 和 `bottles` 解析关卡，进度字段采用默认值。
   factory Level.fromJson(Map<String, dynamic> json) {
       return Level(
         json['id'] as int,
@@ -23,7 +23,9 @@ class Level {
       );
   }
 
-  ///将关卡信息解析为Json格式
+  /// 将关卡定义转换为包含 `id` 和 `bottles` 的 JSON 结构。
+  ///
+  /// 解锁和完成标记由独立的进度存档保存。
   Map<String, dynamic> toJson() {
     return {
       'id': id,

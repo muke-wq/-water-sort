@@ -32,7 +32,7 @@ treeView-beta
             widgets/     ##组件
                   bottle_widget.dart    ##静态瓶子组价
                   paint_stream_widget.dart  ##水柱状态与未接入的绘制组件
-                  debug_point_widget.dart  ##debug位置标识
+                  debug_widget.dart  ##调试点与色块
                   animated_bottle_widget.dart  ##动画瓶子
                   tutorial_video.dart  ##教程视频组件
             pages/       ##页面

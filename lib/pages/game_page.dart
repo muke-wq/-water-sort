@@ -4,7 +4,7 @@ import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
 import 'package:game/pages/level_page.dart';
 
-//主界面
+/// 游戏首页，提供继续已解锁关卡和打开关卡列表的入口。
 class MainInterface extends StatefulWidget {
   const MainInterface({super.key});
   @override
@@ -18,7 +18,6 @@ class _MainInterface extends State<MainInterface> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     double width = size.width;
-    double height = size.height;
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 48, 46, 46),
       body: Container(

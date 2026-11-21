@@ -23,7 +23,7 @@ class AnimatedBottleWidget extends StatelessWidget {
   //水柱
   final Widget? mouthStream;
 
-  //final Widget? 
+  //final Widget?
 
   const AnimatedBottleWidget({
     super.key,
@@ -47,28 +47,28 @@ class AnimatedBottleWidget extends StatelessWidget {
       top: placement.position.dy,
       width: placement.size.width,
       height: placement.size.height,
-      child: AnimatedRotation(
-        duration: const Duration(milliseconds: 300),
-        turns: angle / (2 * math.pi),
-        child: FittedBox(
-          fit: BoxFit.fill,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              BottleFrame(
-                child: BottleBody(
-                  bottle: bottle,
-                  movingColor: movingColor,
-                  movingBottomIndex: movingBottomIndex,
-                  movingWater: movingWater,
-                  movingWaterHeight: movingWaterHeight,
+      child: RepaintBoundary(
+        child: AnimatedRotation(
+          duration: const Duration(milliseconds: 300),
+          turns: angle / (2 * math.pi),
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                BottleFrame(
+                  child: BottleBody(
+                    bottle: bottle,
+                    movingColor: movingColor,
+                    movingBottomIndex: movingBottomIndex,
+                    movingWater: movingWater,
+                    movingWaterHeight: movingWaterHeight,
+                  ),
                 ),
-              ),
 
-              if (mouthStream != null) mouthStream!
-
-
-            ],
+                if (mouthStream != null) mouthStream!,
+              ],
+            ),
           ),
         ),
       ),

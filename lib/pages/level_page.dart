@@ -5,7 +5,9 @@ import 'package:game/game/level_manager.dart';
 import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
 
-///关卡按钮
+/// 显示关卡编号、通关或锁定图标的按钮。
+///
+/// 点击行为由 [onTap] 决定。
 class LevelButton extends StatelessWidget {
   final Level level;
   final int index;
@@ -44,6 +46,7 @@ class LevelButton extends StatelessWidget {
   }
 }
 
+/// 列出已加载的关卡，并在返回时刷新进度图标。
 class LevelInterface extends StatefulWidget {
   const LevelInterface({super.key});
 

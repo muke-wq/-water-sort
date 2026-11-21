@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:developer' as developer;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game/animation/animated_bottle.dart';
@@ -24,10 +25,13 @@ import 'package:game/models/step.dart' as game;
 const double bottleHeight = 120;
 const double bottleWidth = 40;
 
-///倒水方向
+/// 源瓶相对接收瓶的倒水侧。
 enum PourSide { left, right }
 
-///选择倒水侧
+/// 选择与源瓶瓶口横向距离更短的接收侧。
+///
+/// 距离差小于 0.5 逻辑像素时选择外侧留白较大的一侧，
+/// 留白相等时返回 [PourSide.left]。
 PourSide selectPourSide({
   required double fromMouthX,
   required double toLeftMouthX,
@@ -49,6 +53,7 @@ PourSide selectPourSide({
 /// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
   final Level level;
+  /// 通关界面的返回目标文案，如首页或选关。
   final String massage;
   const InGameInterface({
     super.key,
@@ -589,7 +594,7 @@ class _InGameInterface extends State<InGameInterface> {
     required int version,
   }) async {
     /// moving 将动画瓶子移至倒水点
-    debugAnimationStage('移动');
+    debugAnimationStage('移动', 0);
     setState(() {
       from!.position = movingPosition!;
     });
@@ -607,7 +612,7 @@ class _InGameInterface extends State<InGameInterface> {
     }
 
     /// rotate 将动画瓶子旋转至指定角度
-    debugAnimationStage('旋转');
+    debugAnimationStage('旋转', 0);
     setState(() {
       nowLevel.status = GameStatus.rotate;
       side == PourSide.left
@@ -687,7 +692,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// pouring 倒水
     ///   flow 第一段水柱变长
-    debugAnimationStage('第一段水柱变长');
+    debugAnimationStage('第一段水柱变长', 0);
     setState(() {
       waterColumnOne.height = geometry.firstStreamHeight;
     });
@@ -706,7 +711,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// pouring 倒水
     ///   flow 第二段水柱变长
-    debugAnimationStage('第二段水柱变长');
+    debugAnimationStage('第二段水柱变长', 0);
     setState(() {
       waterColumnTwo.height = waterColumnTwo.targetHeight;
     });
@@ -725,7 +730,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// pouring 倒水
     ///   flow 接收瓶开始增加
-    debugAnimationStage('倒水瓶接收水');
+    debugAnimationStage('倒水瓶接收水', 0);
     setState(() {
       to!.moveWaterHeight = to!.moveWater * bottleWaterHeight;
     });
@@ -744,7 +749,7 @@ class _InGameInterface extends State<InGameInterface> {
 
     /// pouring 倒水
     ///   done 水柱结束
-    debugAnimationStage('水柱消失');
+    debugAnimationStage('水柱消失', 0);
     setState(() {
       nowLevel.waterStatus = WaterStatus.done;
       waterColumnOne.width = 0;
@@ -770,7 +775,7 @@ class _InGameInterface extends State<InGameInterface> {
     }
 
     /// recovery 瓶子回正
-    debugAnimationStage('瓶子回正');
+    debugAnimationStage('瓶子回正', 0);
     setState(() {
       nowLevel.status = GameStatus.recovery;
       from!.angle = 0.0;
@@ -789,7 +794,7 @@ class _InGameInterface extends State<InGameInterface> {
     }
 
     /// returning 瓶子归位
-    debugAnimationStage('返回原位');
+    debugAnimationStage('返回原位', 0);
     setState(() {
       nowLevel.status = GameStatus.returning;
       // from!.position =
@@ -828,7 +833,7 @@ class _InGameInterface extends State<InGameInterface> {
     );
 
     /// ready 回到等待状态
-    debugAnimationStage('动画完成');
+    debugAnimationStage('动画完成', 0);
     setState(() {
       resetAnimation();
     });
@@ -923,7 +928,7 @@ class _InGameInterface extends State<InGameInterface> {
     }
   }
 
-  /// 切换下一关
+  /// 有下一关时复制关卡、刷新教程并重置当前对局页。
   void switchLevels() {
     final nextLevel = LevelManager.getNextLevel(level.id);
 
@@ -1000,7 +1005,19 @@ class _InGameInterface extends State<InGameInterface> {
     """);
   }
 
-  void debugAnimationStage(String stage) {
+  void debugAnimationStage(String stage, [int mill = 0]) async {
+    if (mill != 0) {
+      final task = developer.TimelineTask();
+
+      task.start('AnimationStage', arguments: {'stage': stage});
+
+      try {
+        await Future.delayed(Duration(milliseconds: mill));
+      } finally {
+        task.finish();
+      }
+    }
+
     if (!debug.animation) return;
 
     debugPrint(
@@ -1041,14 +1058,25 @@ class _InGameInterface extends State<InGameInterface> {
 
                     boardWidths = boardWidth;
 
-                    layout = BoardLayout(
-                      width: boardWidth,
-                      height: boardHeight,
-                      quantity: nowLevel.bottles.length,
-                      bottleWidth: bottleWidth,
-                      bottleHeight: itemHeight,
-                      horizontalGap: 25,
-                      verticalGap: 25,
+                    final newLayout = developer.Timeline.timeSync(
+                      'BoardLayout.create',
+                      () => layout = BoardLayout(
+                        width: boardWidth,
+                        height: boardHeight,
+                        quantity: nowLevel.bottles.length,
+                        bottleWidth: bottleWidth,
+                        bottleHeight: itemHeight,
+                        horizontalGap: 25,
+                        verticalGap: 25,
+                      ),
+                    );
+
+                    final placements = developer.Timeline.timeSync(
+                      'BoardLayout.placements',
+                      () => List.generate(
+                        nowLevel.bottles.length,
+                        (index) => newLayout.getBottlePlacement(index),
+                      ),
                     );
 
                     return Container(
@@ -1059,13 +1087,13 @@ class _InGameInterface extends State<InGameInterface> {
                         children: [
                           ...List.generate(nowLevel.bottles.length, (index) {
                             //获取瓶子布局
-                            final placement = layout.getBottlePlacement(index);
+                            // final placement = layout.getBottlePlacement(index);
 
                             return Positioned(
-                              left: placement.position.dx,
-                              top: placement.position.dy,
-                              width: placement.size.width,
-                              height: placement.size.height,
+                              left: placements[index].position.dx,
+                              top: placements[index].position.dy,
+                              width: placements[index].size.width,
+                              height: placements[index].size.height,
                               child: InkWell(
                                 onTap:
                                     isAutoPlaying ||
@@ -1212,6 +1240,49 @@ class _InGameInterface extends State<InGameInterface> {
                                     ? waterColumnOne.positioned.dx
                                     : null,
                                 bottom: waterColumnOne.positioned.dy,
+                                child: RepaintBoundary(
+                                  child: AnimatedContainer(
+                                    decoration: BoxDecoration(
+                                      color: typeToColor(from!.moveColor),
+                                      borderRadius: BorderRadiusGeometry.only(
+                                        topLeft: Radius.circular(5),
+                                        topRight: Radius.circular(5),
+                                      ),
+                                    ),
+                                    width: waterColumnOne.width,
+                                    height: waterColumnOne.height,
+                                    curve: Curves.fastOutSlowIn,
+                                    duration: Duration(milliseconds: 150),
+                                    onEnd: () {
+                                      if (!mounted) {
+                                        return;
+                                      }
+
+                                      if (debug.game) {
+                                        debugState();
+                                      }
+                                      if (debug.animation) {
+                                        debugAnimationBottle();
+                                      }
+                                      if (debug.water) {
+                                        debugWaterColumn();
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            ///水柱
+                            Positioned(
+                              left: side == PourSide.left
+                                  ? waterColumnTwo.positioned.dx
+                                  : null,
+                              right: side == PourSide.right
+                                  ? secondRight
+                                  : null,
+                              top: waterColumnTwo.positioned.dy,
+                              child: RepaintBoundary(
                                 child: AnimatedContainer(
                                   decoration: BoxDecoration(
                                     color: typeToColor(from!.moveColor),
@@ -1220,9 +1291,8 @@ class _InGameInterface extends State<InGameInterface> {
                                       topRight: Radius.circular(5),
                                     ),
                                   ),
-                                  width: waterColumnOne.width,
-                                  height: waterColumnOne.height,
-                                  curve: Curves.fastOutSlowIn,
+                                  width: waterColumnTwo.width,
+                                  height: waterColumnTwo.height,
                                   duration: Duration(milliseconds: 150),
                                   onEnd: () {
                                     if (!mounted) {
@@ -1240,44 +1310,6 @@ class _InGameInterface extends State<InGameInterface> {
                                     }
                                   },
                                 ),
-                              ),
-                            ),
-
-                            ///水柱
-                            Positioned(
-                              left: side == PourSide.left
-                                  ? waterColumnTwo.positioned.dx
-                                  : null,
-                              right: side == PourSide.right
-                                  ? secondRight
-                                  : null,
-                              top: waterColumnTwo.positioned.dy,
-                              child: AnimatedContainer(
-                                decoration: BoxDecoration(
-                                  color: typeToColor(from!.moveColor),
-                                  borderRadius: BorderRadiusGeometry.only(
-                                    topLeft: Radius.circular(5),
-                                    topRight: Radius.circular(5),
-                                  ),
-                                ),
-                                width: waterColumnTwo.width,
-                                height: waterColumnTwo.height,
-                                duration: Duration(milliseconds: 150),
-                                onEnd: () {
-                                  if (!mounted) {
-                                    return;
-                                  }
-
-                                  if (debug.game) {
-                                    debugState();
-                                  }
-                                  if (debug.animation) {
-                                    debugAnimationBottle();
-                                  }
-                                  if (debug.water) {
-                                    debugWaterColumn();
-                                  }
-                                },
                               ),
                             ),
 
