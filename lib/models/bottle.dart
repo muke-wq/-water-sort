@@ -17,7 +17,7 @@ Color typeToColor(ColorType color) {
     case ColorType.yellow:
       return Colors.yellow;
     case ColorType.purple:
-      return Colors.purple;
+      return Colors.purpleAccent;
   }
 }
 
