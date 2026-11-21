@@ -32,14 +32,16 @@ class LevelButton extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: level.unlocked
-              ? level.completed
-                    ? const Icon(
-                        Icons.celebration_sharp,
-                        color: Color(0xff313846),
-                      )
-                    : Text("${index + 1}")
-              : const Icon(Icons.lock, color: Color(0xff313846)),
+          child: Center(
+            child: level.unlocked
+                ? level.completed
+                      ? const Icon(
+                          Icons.celebration_sharp,
+                          color: Color(0xff313846),
+                        )
+                      : Text("${index + 1}")
+                : const Icon(Icons.lock, color: Color(0xff313846)),
+          ),
         ),
       ),
     );
