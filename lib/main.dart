@@ -9,7 +9,8 @@ Future<void> main() async {
     ///等待初始化关卡数据
     await LevelManager.initialize();
   } catch (e,stackTrace) {
-    debugPrint('文件异常: [$e] : [$stackTrace]');
+    debugPrint('关卡或进度文件异常: [$e]');
+    debugPrintStack(stackTrace: stackTrace);
   } 
 
   runApp(const MaterialApp(home: MainInterface()));

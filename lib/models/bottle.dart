@@ -41,6 +41,23 @@ ColorType charToColorType(String str) {
   throw ArgumentError("非法的字符输入");
 }
 
+/// 将[ColorType]转换为关卡颜色编码 `r`、`b`、`g`、`y`、`p` 。
+///
+String colorTypeToChar(ColorType color) {
+  switch (color) {
+    case ColorType.red:
+      return 'r';
+    case ColorType.blue:
+      return 'b';
+    case ColorType.green:
+      return 'g';
+    case ColorType.yellow:
+      return 'y';
+    case ColorType.purple:
+      return 'p';
+  }
+}
+
 /// 容量为四格的瓶子，颜色按瓶底到瓶顶排列。
 class Bottle {
   static const capacity = 4;
@@ -50,18 +67,16 @@ class Bottle {
 
   /// 按瓶底到瓶顶的顺序，从单字符颜色编码解析瓶子。
   factory Bottle.fromJson(List<dynamic> json) {
-      return Bottle(
-        json
-            .map<ColorType>((color) => charToColorType(color as String))
-            .toList(),
-      );
+    return Bottle(
+      json.map<ColorType>((color) => charToColorType(color as String)).toList(),
+    );
   }
 
   /// 按瓶底到瓶顶的顺序返回完整颜色枚举名。
   ///
   /// 重新用作关卡输入时须转换为 [Bottle.fromJson] 接受的单字符编码。
   List<String> toJson() {
-    return colors.map((color) => color.name).toList();
+    return colors.map<String>((color) => colorTypeToChar(color)).toList();
   }
 
   /// 复制颜色列表，副本采用默认可见状态。
