@@ -1,16 +1,21 @@
-<div style="display: flex ;align-items: center; gap:24px; padding: 10px">
-    <img src="image/bottle.svg" width="20">  
-    <span style="font-size: 32px"> WaterSort </span>
-</div>
+<p align="center">
+    <img src="image/bottle.svg" width="20">   
+</p>
+<p align="center">   
+    WaterSort
+</p>  
+<p align="center"> 
+    ![Flutter](https://img.shields.io/badge/Flutter-Framework-02569B)
+    ![Dart](https://img.shields.io/badge/Dart-Language-0175C2)
+</p>
 
-![Flutter](https://img.shields.io/badge/Flutter-Framework-02569B)
-![Dart](https://img.shields.io/badge/Dart-Language-0175C2)
-
-这是一个简单的倒水游戏，游戏画面完全由Flutter组件构建🤓
+<p align="center">
+    这是一个简单的倒水游戏，游戏画面完全由Flutter组件构建🤓
+</p>
 
 ## 游戏画面 
 
-<div style="">
+<div align="center">
 <img src="image/gamePage.png" height="300px"></img>
 <img src="image/levelPage.png" height="300px"></img>
 <img src="image/inGamePage.png" height="300px"></img>
@@ -23,7 +28,7 @@
 -  按照游戏规则整理不同颜色的液体。
 -  完成所有瓶子的颜色分类即可通关。
 
-<div style="padding: 24px">
+<div align="center">
 <img src="image/game.gif" height="300px"></img>
 </div>
 
