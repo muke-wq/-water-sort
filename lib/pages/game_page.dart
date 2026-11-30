@@ -84,8 +84,8 @@ class _MainInterface extends State<MainInterface> {
                   ),
                 ),
                 InkWell(
-                  onTap: () {
-                    Navigator.push(
+                  onTap: () async {
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) {
@@ -93,6 +93,9 @@ class _MainInterface extends State<MainInterface> {
                         },
                       ),
                     );
+                    if (!mounted) return;
+
+                    setState(() {});
                   },
                   child: Container(
                     width: waterWidth,
