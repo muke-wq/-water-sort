@@ -44,7 +44,7 @@
 ## 如何开始
 
 ### **快速开始**
-获取已经打包好的版本: []
+获取已经打包好的版本: [下载 APK（v1.0.0）](https://github.com/muke-wq/-water-sort/releases/latest)
 
 ### **构建**
 #### 环境要求
@@ -57,7 +57,8 @@
     
 #### 拉取仓库
 ```
-[]
+git clone https://github.com/muke-wq/-water-sort.git water-sort
+cd water-sort
 ```
 
 #### 安装依赖
