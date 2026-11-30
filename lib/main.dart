@@ -13,5 +13,5 @@ Future<void> main() async {
     debugPrintStack(stackTrace: stackTrace);
   } 
 
-  runApp(const MaterialApp(home: MainInterface()));
+  runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: MainInterface()));
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:video_player/video_player.dart';
-
 
 /// 加载应用内教程视频，提供播放、暂停和可拖动的进度条。
 ///
@@ -67,9 +67,17 @@ class _TutorialVideoState extends State<TutorialVideo> {
                             ? controller.pause()
                             : controller.play();
                       },
-                      icon: Icon(
-                        value.isPlaying ? Icons.pause : Icons.play_arrow,
-                      ),
+                      icon: value.isPlaying
+                          ? SvgPicture.asset(
+                              'assets/images/icons/pause.svg',
+                              width: 24,
+                              height: 24,
+                            )
+                          : SvgPicture.asset(
+                              'assets/images/icons/play.svg',
+                              width: 24,
+                              height: 24,
+                            ),
                     );
                   },
                 ),

@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:developer' as developer;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:game/animation/animated_bottle.dart';
 import 'package:game/animation/water_geometry.dart';
 import 'package:game/debug/game_debug_config.dart';
@@ -53,6 +54,7 @@ PourSide selectPourSide({
 /// 从给定关卡创建独立棋盘并运行对局。
 class InGameInterface extends StatefulWidget {
   final Level level;
+
   /// 通关界面的返回目标文案，如首页或选关。
   final String massage;
   const InGameInterface({
@@ -1195,9 +1197,10 @@ class _InGameInterface extends State<InGameInterface> {
                                         minHeight: 48,
                                       ),
                                       shape: CircleBorder(),
-                                      child: Icon(
-                                        Icons.question_mark_outlined,
-                                        size: bottleWidth * 0.3,
+                                      child: SvgPicture.asset(
+                                        'assets/images/icons/question.svg',
+                                        width: bottleWidth * 0.4,
+                                        height: bottleWidth * 0.4,
                                       ),
                                     ),
                                   ],

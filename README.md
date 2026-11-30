@@ -1,25 +1,96 @@
-# 水排序游戏
+<div style="display: flex ;align-items: center; gap:24px; padding: 10px">
+    <img src="image/bottle.svg" width="20">  
+    <span style="font-size: 32px"> WaterSort </span>
+</div>
 
-使用 Flutter 和 Dart 开发的水排序益智游戏。点击源瓶，再点击空瓶或顶部同色且有剩余容量的瓶子，即可倒入能容纳的最大数量的连续同色水块。每个瓶子为空或装满同一种颜色时通关。
+![Flutter](https://img.shields.io/badge/Flutter-Framework-02569B)
+![Dart](https://img.shields.io/badge/Dart-Language-0175C2)
 
-- 从 JSON 加载四个固定关卡。首次启动解锁第 1 关，通关和解锁记录保存在本地，首页可进入最后一个已解锁的关卡。
-- 第 1 和第 2 关提供随选瓶和倒水状态变化的教程、瓶子完成标记，以及带视频演示的帮助页。
-- 支持撤销、重置、BFS 单步提示和自动播放。
-- 倒水动画根据瓶子位置选择从左侧或右侧靠近，使用两段水柱和液面动画。棋盘根据可用空间排列瓶子。
+这是一个简单的倒水游戏，游戏画面完全由Flutter组件构建🤓
 
-项目使用 Flutter Material 组件、`video_player` 和 `shared_preferences`。当前依赖锁定要求 Flutter 3.35.6 或更高版本，Dart SDK 约束为 `^3.9.2`。安装兼容的 Flutter SDK 和 Chrome 后，在仓库根目录启动 Web 版本。
+## 游戏画面 
 
-```sh
-flutter pub get
-flutter run -d chrome
+<div style="">
+<img src="image/gamePage.png" height="300px"></img>
+<img src="image/levelPage.png" height="300px"></img>
+<img src="image/inGamePage.png" height="300px"></img>
+</div>
+
+## 游戏玩法
+
+-  点击瓶子选择水源。
+-  选择目标瓶子进行倒水。
+-  按照游戏规则整理不同颜色的液体。
+-  完成所有瓶子的颜色分类即可通关。
+
+<div style="padding: 24px">
+<img src="image/game.gif" height="300px"></img>
+</div>
+
+## 已经实现的内容 
+
+-   📱自适应布局
+-   重置与撤回操作
+-   💡提示和自动功能
+-   简单的倒水动画
+-   📑保存通关进度
+   
+## 技术亮点
+**自适应布局**：根据可用屏幕空间动态计算棋盘排布。<br>
+**自定义动画**：利用 Flutter 动画 API 与 CustomPainter 实现倒水动画效果。<br>
+**解谜器**：实现游戏状态搜索，用于提示以及自动演示解谜过程。<br>
+**状态管理**：处理游戏状态切换、撤销操作与异步任务同步。<br>
+
+## 如何开始
+
+### **快速开始**
+获取已经打包好的版本: []
+
+### **构建**
+#### 环境要求
+你需要拥有这些工具:
+
+- Flutter SDK 3.35.6+
+- Dart SDK 3.9.2 (随 Flutter 提供)
+- Git
+- Android SDK(构建 apk)
+    
+#### 拉取仓库
+```
+[]
 ```
 
-使用其他平台时，运行 `flutter devices` 查看设备，并将 `chrome` 换成目标设备 ID。教程视频的插件支持范围见[开发指南](docs/development.md#教程资源与视频平台)。
+#### 安装依赖
+```
+flutter pub get
+```
 
-## 技术文档
+#### 运行应用
+连接你的可调试设备，或使用模拟器:
+```
+flutter devices
+```
+启动应用:
+```
+flutter run
+```
 
-- [项目架构](docs/architecture.md)
-- [游戏流程](docs/game_flow.md)
-- [BFS 求解](docs/bfs_algorithm.md)
-- [倒水动画](docs/animation.md)
-- [开发与 Dartdoc](docs/development.md)
+#### 打包 APK
+构建正式版 APK：
+```
+flutter build apk --release
+```
+生成的 APK 文件路径：
+```
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+
+## License
+![License](https://img.shields.io/badge/License-MIT-green)  
+
+This project is licensed under the MIT License. <br>
+See [LICENSE](LICENSE) for details. <br>
+
+Third-party resources are subject to their respective licenses. <br>
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). <br>

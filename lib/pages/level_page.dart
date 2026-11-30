@@ -1,6 +1,7 @@
 //关卡选择页面
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:game/game/level_manager.dart';
 import 'package:game/models/level.dart';
 import 'package:game/pages/in_game_page.dart';
@@ -35,12 +36,9 @@ class LevelButton extends StatelessWidget {
           child: Center(
             child: level.unlocked
                 ? level.completed
-                      ? const Icon(
-                          Icons.celebration_sharp,
-                          color: Color(0xff313846),
-                        )
+                      ? SvgPicture.asset('assets/images/icons/celebration.svg')
                       : Text("${index + 1}")
-                : const Icon(Icons.lock, color: Color(0xff313846)),
+                : SvgPicture.asset('assets/images/icons/lock.svg'),
           ),
         ),
       ),
