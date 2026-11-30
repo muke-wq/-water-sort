@@ -2,11 +2,11 @@
     <img src="image/bottle.svg" width="20">   
 </p>
 <p align="center">   
-    WaterSort
+<b>WaterSort<b>
 </p>  
 <p align="center"> 
-    ![Flutter](https://img.shields.io/badge/Flutter-Framework-02569B)
-    ![Dart](https://img.shields.io/badge/Dart-Language-0175C2)
+    <img src="https://img.shields.io/badge/Flutter-Framework-02569B" />
+    <img src="https://img.shields.io/badge/Dart-Language-0175C2" />
 </p>
 
 <p align="center">
