@@ -1,4 +1,7 @@
 # 目录结构
+
+模块职责与开发流程见[文档索引](../docs/index.md)。
+
 ``` mermaid
 ---
 config:

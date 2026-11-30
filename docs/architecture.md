@@ -1,6 +1,6 @@
 # 项目架构
 
-`lib/main.dart` 等待 `LevelManager.initialize()` 加载关卡并恢复本地进度，再创建以 `MainInterface` 为首页的 `MaterialApp`。首页可直接进入列表中最后一个已解锁的关卡，也可打开 `LevelInterface` 选关。两个入口都进入 `InGameInterface`。对局页的私有状态串联输入、求解、动画与界面刷新，`GameController` 保存活跃棋盘及历史。
+`lib/main.dart` 等待 `LevelManager.initialize()` 加载关卡并恢复本地进度，再创建以 `MainInterface` 为首页的 `MaterialApp`。初始化抛出异常时，入口记录错误和堆栈后仍创建首页。首页可以直接进入列表中最后一个已解锁的关卡，也可打开 `LevelInterface` 后选关。两个入口都进入 `InGameInterface`。对局页的私有状态串联输入、求解、动画与界面刷新，`GameController` 保存活跃棋盘及历史。
 
 | 目录 | 文件与职责 |
 | --- | --- |
@@ -13,7 +13,7 @@
 | `tutorial/` | `tutorial_controller.dart` 定义 `TutorialStep`、`LevelTutorial` 和按关卡编号索引的 `tutorials`，对局页据此读取教程文案。 |
 | `debug/` | `game_debug_config.dart` 提供游戏、动画、水柱、求解、异步和可视化开关。 |
 
-仓库包含 `android/`、`ios/`、`linux/`、`macos/`、`web/` 和 `windows/` 平台工程。`assets/` 保存关卡 JSON、图片与教程视频，相关路径由 `pubspec.yaml` 注册。手写文档位于 `docs/`，`lib/Explanation.md` 提供源码目录索引，`doc/api/` 由 Dartdoc 生成。
+仓库包含 `android/`、`ios/`、`linux/`、`macos/`、`web/` 和 `windows/` 平台工程。`assets/` 保存关卡 JSON、SVG 界面图标、PNG 图片与教程视频，相关路径由 `pubspec.yaml` 注册。`image/` 保存根目录 README 使用的截图和演示素材。手写文档位于 `docs/`，`lib/Explanation.md` 提供源码目录索引，`doc/api/` 由 Dartdoc 生成。
 
 ```mermaid
 flowchart LR
@@ -25,6 +25,7 @@ flowchart LR
     Pages --> Debug["debug"]
     Pages --> Models["models"]
     Pages --> Tutorial["tutorial"]
+    Pages --> Svg["flutter_svg"]
     Main --> Game
     Game --> Models
     Game --> LevelAsset["assets/data/levels.json"]
@@ -34,6 +35,7 @@ flowchart LR
     Widgets --> Models
     Widgets --> Layout
     Widgets --> Video["video_player"]
+    Widgets --> Svg
 ```
 
 对局页持有关卡初始数据的副本，`GameController.bottles` 使用独立的瓶组。正常倒水在动画结束后提交颜色变更，撤销直接恢复两瓶的颜色，重置则以初始数据的副本替换活跃瓶组。求解使用棋盘快照，动画在副本上改变液面，并临时设置真实瓶子的 `transparent`。 `Bottle.copy()` 复制颜色列表，`transparent` 采用新对象的默认值 `false`。 `Level.copy()` 也复制瓶组，同时保留关卡的解锁和完成标记。

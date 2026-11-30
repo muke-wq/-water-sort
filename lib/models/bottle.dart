@@ -41,8 +41,7 @@ ColorType charToColorType(String str) {
   throw ArgumentError("非法的字符输入");
 }
 
-/// 将[ColorType]转换为关卡颜色编码 `r`、`b`、`g`、`y`、`p` 。
-///
+/// 将 [ColorType] 转换为 [charToColorType] 接受的单字符关卡颜色编码。
 String colorTypeToChar(ColorType color) {
   switch (color) {
     case ColorType.red:
@@ -72,9 +71,7 @@ class Bottle {
     );
   }
 
-  /// 按瓶底到瓶顶的顺序返回完整颜色枚举名。
-  ///
-  /// 重新用作关卡输入时须转换为 [Bottle.fromJson] 接受的单字符编码。
+  /// 按瓶底到瓶顶的顺序返回 [Bottle.fromJson] 接受的单字符颜色编码。
   List<String> toJson() {
     return colors.map<String>((color) => colorTypeToChar(color)).toList();
   }

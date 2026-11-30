@@ -6,27 +6,35 @@
 flutter doctor
 flutter pub get
 flutter devices
-flutter run -d <device-id>
+flutter run -d chrome
 flutter analyze
 ```
 
-将 `<device-id>` 替换为 `flutter devices` 列出的标识。静态分析使用 `analysis_options.yaml` 中配置的 Flutter lints。
+运行 Web 版需要安装 Chrome。调试其他平台时，将 `chrome` 替换为 `flutter devices` 列出的设备标识。静态分析使用 `analysis_options.yaml` 中配置的 Flutter lints。
+
+## 构建 Android APK
+
+配置 Android 工具链后，在仓库根目录运行 `flutter build apk --release`。默认产物是 `build/app/outputs/flutter-apk/app-release.apk`，当前应用 ID 是 `com.example.watersort`。
 
 ## 关卡资源与本地存档
 
-`assets/data/levels.json` 是关卡数组。每个对象包含整数 `id` 和瓶组 `bottles`。关卡 ID 按资源顺序从 1 连续编号，供 `getNextLevel()` 和 `completeLevel()` 按索引访问。每个瓶子是按瓶底到瓶顶排列的颜色数组，容量为四格，`[]` 表示空瓶。资源读取接受 `r`、`b`、`g`、`y`、`p`，分别表示红、蓝、绿、黄、紫色。
+`assets/data/levels.json` 含 20 个关卡。每个对象包含整数 `id` 和瓶组 `bottles`。关卡 ID 按资源顺序从 1 连续编号，供 `getNextLevel()` 和 `completeLevel()` 按索引访问。每个瓶子是按瓶底到瓶顶排列的颜色数组，容量为四格，`[]` 表示空瓶。资源读取接受 `r`、`b`、`g`、`y`、`p`，分别表示红、蓝、绿、黄、紫色。
 
 `LevelManager.initialize()` 先载入资源，再从 `SharedPreferences` 的 `game_progress` 键恢复 `unlockedLevelIds` 和 `completedLevelIds`。首次运行时创建首关进度，读取已有存档时按 ID 匹配当前资源中的关卡。通关保存由 `saveProgress()` 执行，捕获到的存档异常会记录到日志。
 
-`saveLevels()` 将关卡定义导出到单独的 `levels` 键，启动仍从打包资源加载关卡。导出使用 `Bottle.toJson()`，其中颜色采用完整枚举名，例如 `"yellow"`。当前 `Bottle.fromJson()` 只接受单字符编码，因此把导出数据用作资源前需要转换颜色编码。关卡定义的序列化字段是 `id` 和 `bottles`，进度通过独立的 `game_progress` 保存。
+`saveLevels()` 将关卡定义导出到 `SharedPreferences` 的 `levels` 键。`Bottle.toJson()` 经 `colorTypeToChar()` 写出与 `Bottle.fromJson()` 一致的单字符颜色编码，导出的数组符合资源格式。启动读取打包的 `assets/data/levels.json`。关卡定义序列化包含 `id` 和 `bottles`，解锁和完成标记保存在 `game_progress`。
 
-## 教程资源与视频平台
+## 界面资源与视频平台
 
-- `assets/images/tutorial/finished.png` 和 `assets/images/tutorial/unfinished.png` 用于瓶子完成标记。同目录的 `tip.png` 已随资源打包。
+- `assets/images/tutorial/finished.png` 和 `assets/images/tutorial/unfinished.png` 用于瓶子完成标记。同目录的 `assets/images/tutorial/tip.png` 随资源打包。
+- 选关使用 `assets/images/icons/lock.svg` 和 `assets/images/icons/celebration.svg`，帮助入口使用 `assets/images/icons/question.svg`，视频控制使用 `assets/images/icons/play.svg` 和 `assets/images/icons/pause.svg`。这些图标由 `flutter_svg` 加载。
 - `assets/videos/tutorial.mp4` 由帮助页的 `TutorialVideo` 通过 `VideoPlayerController.asset` 加载。
-- `assets/images/game/background.png` 已随资源打包。当前对局页使用代码指定的棋盘背景色。
 
-`pubspec.yaml` 注册了上述三个资源目录。当前依赖中的 `video_player` 提供 Android、iOS、macOS 和 Web 实现。使用 Chrome 检查教程视频时，进入第 1 关并点击教程旁的问号。
+`pubspec.yaml` 注册上述资源目录。当前依赖中的 `video_player` 提供 Android、iOS、macOS 和 Web 实现。使用 Chrome 检查教程视频时，进入第 1 关并点击教程旁的问号。
+
+## 启动图标
+
+`flutter_launcher_icons.yaml` 使用 `assets/images/game/icon.png` 作为源图，为 Android、iOS、Web、Windows 和 macOS 配置图标生成。Android 清单引用 `@mipmap/launcher_icon`。更新源图后可运行 `dart run flutter_launcher_icons` 重新生成平台图标。
 
 ## 生成 API 文档
 
